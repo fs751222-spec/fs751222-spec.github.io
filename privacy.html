@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="ShiftBridge 隱私權政策：說明 Google Sheets 唯讀權限、資料用途、本機保存、目標勤務系統傳輸與撤銷及刪除方式。">
+<meta name="theme-color" content="#123c46">
+<title>隱私權政策｜ShiftBridge</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<a class="skip" href="#main">跳至主要內容</a>
+<header class="site-header wrap"><a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true">SB</span>ShiftBridge</a><nav aria-label="主要導覽"><a href="index.html">功能介紹</a><a href="privacy.html" aria-current="page">隱私權政策</a></nav></header>
+<main class="policy wrap" id="main">
+<header class="policy-heading"><p class="eyebrow">PRIVACY POLICY</p><h1>隱私權政策</h1><p class="lead">了解您的班表如何被讀取、使用、保存與刪除。</p><p class="small">更新日期：2026 年 9 月 29 日 · 適用於 ShiftBridge 本機排班助手與本介紹網站</p></header>
+<div class="policy-summary"><strong>先掌握三件事</strong><ul><li>Google Sheets 權限為唯讀；排班資料與授權權杖保存在使用者電腦。</li><li>您確認排班後，所選勤務、休假及附記會寫入您登入的目標勤務系統。</li><li>撤銷 Google 授權不會自動清除已下載的本機資料，需另行刪除。</li></ul></div>
+<section><h2>1. 維護者與適用範圍</h2><p>ShiftBridge 為 fs751222-spec 維護的個人開發排班輔助工具。聯絡信箱：<a href="mailto:fs751222@gmail.com">fs751222@gmail.com</a>。本政策說明本機程式及本介紹網站的資料處理方式；Google、GitHub 與目標勤務系統各自的資料處理另依其政策及使用者所屬單位規範辦理。</p></section>
+<section><h2>2. 存取及處理哪些資料</h2><ul><li><strong>試算表資料：</strong>您輸入或選取的 Google Sheets 網址／試算表 ID、各分頁名稱及儲存格顯示內容。內容可能包括日期、人員編號、姓名、勤務時段、休假類別與附記，取決於您的試算表。</li><li><strong>Google 授權資料：</strong>OAuth 存取權杖、更新權杖及授權範圍等資訊，用於向 Google API 驗證讀取請求。Google 帳號密碼由 Google 登入頁處理，ShiftBridge 不要求您將 Google 密碼交給程式。</li><li><strong>本機作業資料：</strong>您選擇的 Excel、班表快取、常用連結、排班設定、預覽與檢查／結果報告、差異比較快照、列印紀錄及診斷紀錄。這些資料可能含有從班表衍生的人員與勤務資訊。</li></ul><p>讀取 Google Sheets 時，目前程式會取得所選試算表的各分頁資料，再在本機選擇作業分頁與日期；不是只向 Google 下載本次排班日期的儲存格。請避免在同一試算表放入與排班無關的敏感資料。</p></section>
+<section><h2>3. Google 權限與使用目的</h2><p>目前使用的權限為 <code>https://www.googleapis.com/auth/spreadsheets.readonly</code>。此權限可允許讀取帳號有權存取的試算表，並非僅授權單一檔案；ShiftBridge 的讀取功能依您輸入或選取的試算表網址執行。</p><p>資料僅用於您操作的班表讀取、轉換、預覽、檢查、差異比較、報告及勤務填寫功能。Google Sheets API 整合不修改、刪除原始試算表，也不變更其共用權限。</p><p>ShiftBridge 不將 Google 使用者資料用於廣告、販售、資料仲介、信用評估或訓練一般用途 AI 模型。使用或傳送透過 Google API 取得的資訊時，遵循 <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>，包括適用的 Limited Use（有限使用）要求。</p></section>
+<section><h2>4. 資料會傳送給誰</h2><ul><li><strong>Google：</strong>登入、授權及讀取指定試算表時，本機程式會與 Google 授權服務及 Sheets API 連線。</li><li><strong>您登入的目標勤務系統：</strong>您確認執行後，本機瀏覽器會傳送所選勤務、人員、休假與附記資料，以完成畫面上所示的排班功能。請先確認您有權將這些資料寫入該系統。</li><li><strong>維護者：</strong>本機班表不會由此讀取／排班流程自動上傳給維護者或本介紹網站。若您主動提供診斷資料以請求協助，維護者僅將其用於處理該問題；請先移除不必要的個資、密碼與權杖。</li></ul><p>本公開網站不是班表儲存服務，沒有 Google 授權入口或檔案上傳功能。</p></section>
+<section><h2>5. 儲存位置、保護與保留時間</h2><p>Google 授權權杖及下載的 Excel 快取保存在您電腦的程式資料目錄；排班快照、報告、設定及紀錄也保存在本機。相同試算表的快取可在重新讀取時被更新，成功排班後的快照可被後續紀錄更新。程式沒有對所有資料設定統一的自動刪除期限，未被覆寫或由您刪除的檔案可能持續保留。</p><p>Google API 連線使用 HTTPS。現行本機權杖與班表檔案沒有由 ShiftBridge 額外加密，需依賴您電腦的帳號權限、磁碟保護及安全管理。請勿共用含授權權杖、快取、班表或瀏覽器登入狀態的程式資料夾。若您將資料夾放入雲端同步或備份位置，相關副本由您所選服務及設定管理。</p><p>目標勤務系統已接收的資料由該系統及所屬單位管理，不會因刪除本機程式而自動移除。</p></section>
+<section><h2>6. 如何撤銷授權及刪除資料</h2><ol><li>前往 <a href="https://myaccount.google.com/connections">Google 帳戶的第三方連線設定</a>，找到 ShiftBridge 使用的應用程式並移除存取權，即可阻止其繼續使用該授權讀取 Google 資料。</li><li>停止 ShiftBridge 的作業並關閉程式後，可刪除本機 <code>outputs/google_oauth_token.json</code>，清除程式保存的 Google 授權權杖。此動作不會刪除 Google 上的原始試算表。</li><li>如需清除已下載資料，另行刪除 <code>outputs/google_sheet_cache</code> 內的快取，以及您不再需要的預覽、CSV 報告、<code>schedule_applied_snapshot.json</code>、常用連結、列印紀錄及相關日誌。刪除比較快照會失去對應的本機排班比較基準；請依單位規定確認留存需求。</li><li>您自行建立的備份、匯出檔、雲端同步副本，以及瀏覽器保存的登入狀態，需分別清理；目標勤務系統上的資料請透過該系統允許的程序處理。</li></ol><p>如需協助辨識可刪除檔案，或要求刪除曾主動寄給維護者的支援資料，請聯絡上述信箱。請勿寄送 OAuth JSON、更新權杖或完整勤務資料。</p></section>
+<section><h2>7. 本介紹網站與聯絡郵件</h2><p>本網站由 GitHub Pages 託管。頁面本身不使用廣告、第三方追蹤程式、登入、表單或班表上傳功能。GitHub 作為託管服務提供者，可能依其 <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">隱私聲明</a>處理 IP 位址及網站請求等技術資訊。</p><p>您透過電子郵件聯絡時，信箱服務及維護者會處理您主動提供的地址與訊息，以回覆問題；無須為一般詢問提供班表或敏感資訊。支援資料在不再需要處理原問題時應予刪除，依法需保留者除外。</p></section>
+<section><h2>8. 政策變更與聯絡</h2><p>資料處理方式變更時，會更新本頁及更新日期；若 Google 資料的用途或存取範圍有實質改變，應先向使用者說明並取得必要同意，不以本頁更新取代所需授權。</p><p>隱私及資料處理問題請寄至 <a href="mailto:fs751222@gmail.com">fs751222@gmail.com</a>。</p></section>
+<a class="button" href="index.html">返回功能介紹</a>
+</main>
+<footer class="site-footer wrap"><span>ShiftBridge · 個人開發工具，非 Google 或政府官方產品。</span><a href="index.html">功能介紹</a></footer>
+</body>
+</html>

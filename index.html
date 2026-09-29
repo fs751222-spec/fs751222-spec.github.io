@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="ShiftBridge 排班助手：在自己的電腦讀取 Excel 或 Google Sheets 班表，預覽、檢查並協助填寫勤務、休假與附記。">
+<meta name="theme-color" content="#123c46">
+<title>ShiftBridge｜排班助手</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<a class="skip" href="#main">跳至主要內容</a>
+<header class="site-header wrap">
+<a class="brand" href="index.html" aria-label="ShiftBridge 首頁"><span class="brand-mark" aria-hidden="true">SB</span>ShiftBridge</a>
+<nav aria-label="主要導覽"><a href="#features">功能介紹</a><a href="privacy.html">隱私權政策</a></nav>
+</header>
+<main id="main">
+<section class="hero wrap">
+<div class="hero-copy">
+<p class="eyebrow">排班助手 · 本機執行</p>
+<h1>從班表到填寫，<br>每一步都能核對。</h1>
+<p class="lead">ShiftBridge 讀取 Excel 或 Google Sheets 班表，協助整理勤務、休假與附記，讓您先預覽、再檢查，確認後才寫入目標勤務系統。</p>
+<a class="button" href="#features">了解操作流程</a>
+<a class="text-link" href="privacy.html">了解資料如何使用</a>
+</div>
+<aside class="flow-panel" aria-label="排班操作流程">
+<p class="panel-label">由您確認，程式協助執行</p>
+<ol class="flow-list">
+<li><span class="step">01</span><div><h2>讀取與預覽</h2><p>選擇本機 Excel，或授權讀取指定 Google 試算表。</p></div></li>
+<li><span class="step">02</span><div><h2>檢查本批次</h2><p>核對日期、勤務內容及檢查報告。</p></div></li>
+<li><span class="step">03</span><div><h2>確認後寫入</h2><p>本人登入目標系統，由本機瀏覽器協助填寫。</p></div></li>
+<li><span class="step">04</span><div><h2>檢視結果與續排</h2><p>查看結果，修改日期後處理下一批次。</p></div></li>
+</ol>
+</aside>
+</section>
+<section class="section wrap" id="features" aria-labelledby="features-title">
+<p class="eyebrow">主要功能</p>
+<h2 id="features-title">保留原本的班表，多一份核對依據。</h2>
+<div class="feature-grid">
+<article><span class="feature-number">01 / 資料來源</span><h3>Excel 與 Google Sheets</h3><p>支援本機 Excel，也能透過 Google 授權讀取您有存取權的試算表。使用 Google Sheets 不會取消本機檔案功能。</p></article>
+<article><span class="feature-number">02 / 批次作業</span><h3>按日期處理排班</h3><p>指定日期範圍，預覽勤務與休假資料，檢查本批次，再由您確認寫入；在畫面中查看執行進度與報告。</p></article>
+<article><span class="feature-number">03 / 異動核對</span><h3>找出與上次紀錄的差異</h3><p>針對已有成功排班紀錄的日期，比較本次資料與本機快照，顯示人員勤務、休假與附記的異動。</p><p class="small">比較依據是本機紀錄，不會自動偵測目標網站上的所有人工修改。</p></article>
+</div>
+</section>
+<section class="section wrap" aria-labelledby="google-title">
+<div class="data-note">
+<div><p class="eyebrow">Google 資料使用</p><h2 id="google-title">唯讀班表，<br>在本機處理。</h2></div>
+<div><p>Google 授權用於取得所選試算表的分頁名稱與儲存格顯示內容，並在您的電腦產生 Excel 快取，供預覽、檢查與排班使用。程式不會透過 Google Sheets API 修改或刪除原始試算表。</p><p>當您確認執行排班時，選定的勤務資料會由本機瀏覽器傳送至您登入的目標勤務系統。唯讀權限是指 Google 試算表，不代表目標系統不會被寫入。</p><a href="privacy.html">閱讀完整隱私權政策與刪除方式</a></div>
+</div>
+</section>
+<section class="section wrap contact" aria-labelledby="contact-title">
+<div><p class="eyebrow">使用與聯絡</p><h2 id="contact-title">介紹網站，不是線上排班入口。</h2><p>ShiftBridge 是個人開發的本機排班輔助工具。本網站僅提供功能與隱私資訊，不提供班表上傳、Google 登入或線上排班。</p><p>使用者需自行確認資料存取、勤務填寫權限及所屬單位的資料處理規範。Google 帳號與目標勤務系統的登入均由使用者本人操作。</p></div>
+<aside><h3>開發與支援</h3><p>維護者：fs751222-spec</p><a href="mailto:fs751222@gmail.com">fs751222@gmail.com</a><p class="small">聯絡時請勿附上密碼、OAuth 憑證、授權權杖或完整勤務名冊。</p></aside>
+</section>
+</main>
+<footer class="site-footer wrap"><span>ShiftBridge · 個人開發工具，非 Google 或政府官方產品。</span><a href="privacy.html">隱私權政策</a></footer>
+</body>
+</html>
