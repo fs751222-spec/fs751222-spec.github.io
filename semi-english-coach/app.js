@@ -64,7 +64,8 @@ function loadState() {
     streak: 0,
     lastCheckIn: '',
     doneSlots: {},
-    model: 'gemini-2.5-flash',
+    model: 'gemini-3.5-flash-lite',
+    customModel: '',
     speechRate: '1.0',
     voiceURI: '',
     blindListen: false,
@@ -75,7 +76,12 @@ function loadState() {
   };
   try {
     const raw = localStorage.getItem(STATE_KEY);
-    return raw ? Object.assign(defaults, JSON.parse(raw)) : defaults;
+    const merged = raw ? Object.assign(defaults, JSON.parse(raw)) : defaults;
+    // Auto-migrate retired Gemini 2.x model IDs to Gemini 3.5 Flash-Lite
+    if (!merged.model || /^gemini-2\./i.test(merged.model)) {
+      merged.model = 'gemini-3.5-flash-lite';
+    }
+    return merged;
   } catch (_) {
     return defaults;
   }
@@ -106,6 +112,13 @@ function getApiKey() {
   return (localStorage.getItem(API_KEY_STORAGE) || '').trim();
 }
 
+function getActiveModelId() {
+  if (state.model === '__custom__') {
+    return (state.customModel || '').trim() || 'gemini-3.5-flash-lite';
+  }
+  return state.model || 'gemini-3.5-flash-lite';
+}
+
 function showToast(msg) {
   const el = document.getElementById('toastMsg');
   el.textContent = msg;
@@ -131,7 +144,7 @@ function switchView(viewName) {
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
-/* -------------------- Gemini REST API Client -------------------- */
+/* -------------------- Gemini REST API Client (Gemini 3.5 / 3.8 / 4 Ready) -------------------- */
 
 async function callGemini({ systemInstruction, contents, jsonSchema = null }) {
   const apiKey = getApiKey();
@@ -140,23 +153,21 @@ async function callGemini({ systemInstruction, contents, jsonSchema = null }) {
     throw new Error('請先在設定視窗貼上你的免費 Gemini API Key');
   }
 
-  const model = state.model || 'gemini-2.5-flash';
+  const model = getActiveModelId();
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
 
-  const payload = {
-    contents,
-    generationConfig: {
-      temperature: 0.7
-    }
-  };
+  // Note: Sampling parameters (temperature/top_p/top_k) are omitted per Gemini 3.5/3.8/4 API specification
+  const payload = { contents };
 
   if (systemInstruction) {
     payload.systemInstruction = { parts: [{ text: systemInstruction }] };
   }
 
   if (jsonSchema) {
-    payload.generationConfig.responseMimeType = 'application/json';
-    payload.generationConfig.responseSchema = jsonSchema;
+    payload.generationConfig = {
+      responseMimeType: 'application/json',
+      responseSchema: jsonSchema
+    };
   }
 
   const res = await fetch(url, {
@@ -168,14 +179,70 @@ async function callGemini({ systemInstruction, contents, jsonSchema = null }) {
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     const errMsg = (data && data.error && data.error.message) ? data.error.message : `HTTP ${res.status}`;
-    throw new Error(`Gemini API 呼叫失敗：${errMsg}`);
+    throw new Error(`Gemini API (${model}) 呼叫失敗：${errMsg}`);
   }
 
-  const text = data?.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('') || '';
+  const rawParts = data?.candidates?.[0]?.content?.parts || [];
+  // Filter out internal thinking parts (part.thought === true) returned by Gemini 3.5 / 3.8 / 4 models
+  const answerParts = rawParts.filter(p => !p.thought);
+  const text = (answerParts.length > 0 ? answerParts : rawParts).map(p => p.text || '').join('').trim();
   if (!text) {
     throw new Error('Gemini 未回傳內容，請再試一次');
   }
   return jsonSchema ? JSON.parse(text) : text;
+}
+
+async function syncModelsFromApi() {
+  const key = (document.getElementById('apiKeyInput').value || getApiKey()).trim();
+  const resSpan = document.getElementById('keyTestResult');
+  if (!key) {
+    resSpan.style.color = 'var(--status-danger)';
+    resSpan.textContent = '請先在上方輸入 API Key 再同步清單';
+    return;
+  }
+
+  const btn = document.getElementById('refreshModelsBtn');
+  btn.disabled = true;
+  btn.textContent = '同步中...';
+
+  try {
+    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(key)}`);
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error(data?.error?.message || `HTTP ${res.status}`);
+    }
+
+    const models = (data.models || [])
+      .filter(m => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes('generateContent'))
+      .map(m => String(m.name || '').replace(/^models\//, ''))
+      .filter(id => /^gemini-(3|4|5)/i.test(id) && !/(tts|image|embedding|veo)/i.test(id));
+
+    if (models.length > 0) {
+      const sel = document.getElementById('geminiModelSelect');
+      const currentVal = getActiveModelId();
+      sel.innerHTML = models.map(id => `<option value="${escapeHtml(id)}">${escapeHtml(id)}</option>`).join('') +
+        '<option value="__custom__">手動輸入自訂模型代碼...</option>';
+      if (models.includes(currentVal)) {
+        sel.value = currentVal;
+        state.model = currentVal;
+      } else {
+        sel.value = models[0];
+        state.model = models[0];
+      }
+      syncCustomModelVisibility();
+      saveState();
+      resSpan.style.color = 'var(--status-ok)';
+      resSpan.textContent = `✓ 已從官方同步 ${models.length} 個最新可用模型`;
+    } else {
+      showToast('未篩選出新模型，維持預設推薦清單');
+    }
+  } catch (err) {
+    resSpan.style.color = 'var(--status-danger)';
+    resSpan.textContent = '同步失敗：' + err.message;
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '🔄 同步最新清單';
+  }
 }
 
 /* -------------------- Speech Synthesis (Multi-Accent TTS) -------------------- */
@@ -222,6 +289,13 @@ function speakEnglish(text) {
 
 /* -------------------- Settings Modal -------------------- */
 
+function syncCustomModelVisibility() {
+  const sel = document.getElementById('geminiModelSelect');
+  const customInput = document.getElementById('customModelInput');
+  if (!sel || !customInput) return;
+  customInput.style.display = sel.value === '__custom__' ? 'block' : 'none';
+}
+
 function updateApiPill() {
   const pill = document.getElementById('openSettingsBtn');
   const txt = document.getElementById('apiStatusText');
@@ -233,7 +307,17 @@ function updateApiPill() {
 
 function openSettingsModal() {
   document.getElementById('apiKeyInput').value = getApiKey();
-  document.getElementById('geminiModelSelect').value = state.model || 'gemini-2.5-flash';
+  const sel = document.getElementById('geminiModelSelect');
+  const desired = state.model || 'gemini-3.5-flash-lite';
+  if ([...sel.options].some(o => o.value === desired)) {
+    sel.value = desired;
+  } else {
+    sel.value = '__custom__';
+    state.customModel = desired;
+  }
+  document.getElementById('customModelInput').value = state.customModel || '';
+  syncCustomModelVisibility();
+
   document.getElementById('speechRateSelect').value = state.speechRate || '1.0';
   document.getElementById('keyTestResult').textContent = '';
   populateVoices();
@@ -248,6 +332,7 @@ async function saveAndTestApiKey() {
   const val = document.getElementById('apiKeyInput').value.trim();
   const resSpan = document.getElementById('keyTestResult');
   state.model = document.getElementById('geminiModelSelect').value;
+  state.customModel = document.getElementById('customModelInput').value.trim();
   state.speechRate = document.getElementById('speechRateSelect').value;
   state.voiceURI = document.getElementById('ttsVoiceSelect').value;
   saveState();
@@ -261,14 +346,14 @@ async function saveAndTestApiKey() {
   localStorage.setItem(API_KEY_STORAGE, val);
   updateApiPill();
   resSpan.style.color = 'var(--text-secondary)';
-  resSpan.textContent = '連線測試中...';
+  resSpan.textContent = `正在連線測試 ${getActiveModelId()}...`;
 
   try {
     await callGemini({
       contents: [{ role: 'user', parts: [{ text: 'Reply with OK only.' }] }]
     });
     resSpan.style.color = 'var(--status-ok)';
-    resSpan.textContent = '✓ 連線成功！可以開始 AI 語音對練了';
+    resSpan.textContent = `✓ ${getActiveModelId()} 連線成功！`;
     showToast('Gemini API 連線成功！');
     setTimeout(() => closeSettingsModal(), 900);
   } catch (err) {
@@ -913,8 +998,16 @@ function bindEvents() {
     updateApiPill();
   });
 
+  document.getElementById('refreshModelsBtn').addEventListener('click', syncModelsFromApi);
+
   document.getElementById('geminiModelSelect').addEventListener('change', (e) => {
     state.model = e.target.value;
+    syncCustomModelVisibility();
+    saveState();
+  });
+
+  document.getElementById('customModelInput').addEventListener('input', (e) => {
+    state.customModel = e.target.value.trim();
     saveState();
   });
 
