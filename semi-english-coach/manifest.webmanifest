@@ -1,0 +1,25 @@
+{
+  "name": "SemiCoach 半導體外商英文隨身練",
+  "short_name": "SemiCoach",
+  "description": "專為轉職半導體與外商設備工程師（FSE/CSE/PE/AE）打造的每日零碎時間 Gemini AI 英文訓練系統",
+  "start_url": "/semi-english-coach/",
+  "scope": "/semi-english-coach/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#0c4a6e",
+  "theme_color": "#0c4a6e",
+  "icons": [
+    {
+      "src": "./assets/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

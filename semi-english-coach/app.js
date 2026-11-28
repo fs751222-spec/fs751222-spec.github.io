@@ -1,0 +1,1135 @@
+/* ==========================================================================
+   SemiCoach PWA — Application Logic & Gemini API Integration
+   ========================================================================== */
+
+const STATE_KEY = 'semicoach_app_state_v1';
+const API_KEY_STORAGE = 'semicoach_gemini_api_key';
+
+const BUILTIN_CARDS = [
+  { id: 'b1', cat: 'semi', term: 'Unscheduled Downtime (UDT) vs. PM', zh: '非預期當機 vs. 預防性保養（外商設備最核心 KPI）', ex: 'Our primary goal this quarter is cutting unscheduled downtime after wet-clean PMs.' },
+  { id: 'b2', cat: 'semi', term: 'MTBF / MTTR', zh: '平均故障間隔（可靠度）／平均修復時間（FSE 核心戰力指標）', ex: 'Using the pre-check SOP reduced our average MTTR by 30 minutes.' },
+  { id: 'b3', cat: 'semi', term: 'Throughput (WPH - Wafers Per Hour)', zh: '每小時晶圓產出片數（客戶產線最敏感的效能數據）', ex: 'This recipe widens the process window while keeping throughput steady at 85 WPH.' },
+  { id: 'b4', cat: 'semi', term: 'Chamber Seasoning / Conditioning', zh: '開腔保養後的暖腔／預鍍膜穩定流程，跳過極易造成微粒超標', ex: 'Skipping the 90-minute chamber seasoning carries a high risk of particle excursion.' },
+  { id: 'b5', cat: 'semi', term: 'Process Window & Recipe Margin', zh: '製程容許視窗（參數偏移多少仍能維持良率）', ex: 'At advanced nodes, the EUV focus-exposure process window becomes very narrow.' },
+  { id: 'b6', cat: 'semi', term: 'Wafer Scrap / Lot on Hold', zh: '晶圓報廢（產線天條）／整批貨暫扣等待工程判定', ex: 'The hardware interlock tripped in time, preventing wafer scrap and putting the lot on hold.' },
+  { id: 'b7', cat: 'rca', term: 'Particle / Defect Excursion', zh: '微粒或缺陷數突發性飆高超標', ex: 'We observed a sudden particle excursion on Chamber B right after swapping the O-ring.' },
+  { id: 'b8', cat: 'rca', term: 'Containment Action vs. Root Cause', zh: '緊急止血措施（先控制災情）vs. 根本原因', ex: 'As an immediate containment action, we took Chamber C offline while isolating the root cause.' },
+  { id: 'b9', cat: 'rca', term: 'Rule Out (Eliminate a Hypothesis)', zh: '在排查中排除某個可能原因（Troubleshooting 回報必備片語）', ex: 'We swapped the RF match box and the alarm persisted, so we can rule out the match network.' },
+  { id: 'b10', cat: 'rca', term: 'Intermittent Glitch / Hard to Reproduce', zh: '偶發性異常／難以穩定重現的故障', ex: 'It looks like an intermittent pressure sensor glitch triggered under high thermal load.' },
+  { id: 'b11', cat: 'rca', term: 'Escalate to L2 / Global HQ Support', zh: '升級通報給二線支援或國外原廠研發團隊', ex: 'If the helium leak test passes, we will escalate the diagnostic logs to our Eindhoven L3 team.' },
+  { id: 'b12', cat: 'concall', term: 'Sorry to jump in here, [Name]—', zh: '【插話】多人跨國會議中禮貌切入補充關鍵資訊', ex: 'Sorry to jump in here, Marc—before we move off the vacuum alarm, let me share one local log finding.' },
+  { id: 'b13', cat: 'concall', term: 'Just to make sure we are aligned...', zh: '【確認重口音數據】用「對齊規格數字」取代尷尬的 Pardon?', ex: 'Just to make sure we are aligned on the threshold, did you say 12 millitorr or 20 millitorr?' },
+  { id: 'b14', cat: 'concall', term: 'I understand the urgency; however...', zh: '【禮貌 Push Back】先同理客戶急迫感，再用風險與 SOP 守住底線', ex: 'I completely understand the urgency to recover the tool; however, skipping calibration risks wafer scrap.' },
+  { id: 'b15', cat: 'concall', term: 'Let me verify the trace and circle back by...', zh: '【爭取查證時間】不瞎猜，給出明確查證動作與回報時間點', ex: 'I do not want to guess without raw data—let me pull the RF trace and circle back by 3 PM.' },
+  { id: 'b16', cat: 'concall', term: 'Let me quickly recap our action items.', zh: '【收斂結論】掛電話前主動複誦雙方分工與 ETA，展現 Ownership', ex: 'Before we drop off, let me quickly recap our top two action items and target ETA.' }
+];
+
+const DEFAULT_ARTICLE = {
+  topicBadge: '內建精選範例（免 Key 可直接閱讀與朗讀）',
+  title: 'Why Post-PM Chamber Seasoning Makes or Breaks Fab Yield',
+  body: `When a Field Service Engineer opens a plasma etch or CVD chamber for preventive maintenance (PM), exposing internal surfaces to ambient air alters the chamber wall chemistry. Moisture adsorbs onto aluminum or quartz parts, and bare component surfaces behave very differently from conditioned production walls.\n\nIf production wafers enter the chamber immediately after pump-down, plasma radicals react unpredictably with clean walls, causing etch rate drift, film non-uniformity, and severe particle excursions. To stabilize the process window, engineers run "chamber seasoning"—processing dummy wafers to coat interior walls with a uniform passivation layer.\n\nDuring high-pressure recovery calls, fab customers often ask whether seasoning time can be shortened to boost tool availability. A seasoned vendor engineer knows how to push back respectfully with data: cutting baseline conditioning rarely saves time if an out-of-spec lot forces another unscheduled chamber clean.`,
+  takeawayZh: '💡 非本科工程重點：機台開腔保養（PM）接觸大氣後，腔壁會吸附水氣且表面化學狀態改變。必須先跑「暖腔／預鍍膜（Seasoning）」用控片（Dummy Wafers）讓腔壁穩定，否則直接投產極易造成蝕刻率飄移或微粒超標（Particle Excursion）。',
+  terms: [
+    { term: 'Pump-down', zh: '開腔保養後關腔抽真空至基準壓力的過程', ex: 'Pump-down took 40 minutes longer than usual, pointing to a minor O-ring leak.' },
+    { term: 'Dummy Wafer', zh: '用於測試、暖腔或填充爐管的非產品控片／擋片', ex: 'We ran 15 dummy wafers to season the chamber walls before releasing the tool to production.' },
+    { term: 'Etch Rate Drift', zh: '蝕刻速率隨時間逐漸偏移基準值的現象', ex: 'Wall temperature instability was the root cause behind the chamber-to-chamber etch rate drift.' }
+  ]
+};
+
+const PHASE_BANNERS = {
+  '1': '📌 M1–M6 重點：用英文補齊微影、蝕刻、薄膜與真空硬體常識；口說強制套用「結論 → 運作機制 → 產線影響」60 秒內講清楚。',
+  '2': '📌 M7–M12 重點：午休切換美／歐／印工程口音；晚間口說專攻異常回報四步曲（Symptom → Containment → Hypothesis → Next Step & ETA）。',
+  '3': '📌 M13–M18 重點：開啟「純聽力盲測」練耳力；對練跨國會議插話、確認含糊數字，以及用良率風險與 SOP 禮貌 Push Back。',
+  '4': '📌 M19–M24 重點：將你過去非半導體理工專案包裝成 6 個外商設備商最愛的英文 STAR 故事（系統化除錯、安全意識、抗壓合作）。'
+};
+
+const STANDARD_SLOTS = [
+  { id: 's1', mins: 8, badge: '空檔 1｜8m', title: '白天無聲精讀：半導體設備與製程短文', desc: '點右側按鈕生成今日 180 字外商技術短文，同步建立設備常識與動詞搭配。', jumpView: 'reader', jumpLabel: '去 AI 精讀' },
+  { id: 's2', mins: 10, badge: '空檔 2｜10m', title: '午休多國口音聽力：歐／印／美工程語感', desc: '用朗讀功能切換印度／英國／美國口音聽短文，或點開 ASML / Asianometry 影片默唸跟讀。', jumpView: 'reader', jumpLabel: '開朗讀／片單' },
+  { id: 's3', mins: 3, badge: '空檔 3｜3m', title: '下午茶水間：零摩擦掃描字卡與昨晚 3 重點', desc: '免手抄筆記，花 3 分鐘滑過昨晚 AI 自動幫你改寫的 3 句外商英文與術語卡。', jumpView: 'cards', jumpLabel: '看字卡複盤' },
+  { id: 's4', mins: 15, badge: '空檔 4｜15m', title: '睡前私密時段：AI 外商主管語音實戰對練', desc: '進入 AI 口說室直接按錄音開口講 12 分鐘，結束按一下自動抓 3 重點存入字卡庫！', jumpView: 'voice', jumpLabel: '進口說室' }
+];
+
+const FALLBACK_SLOTS = [
+  { id: 'fb1', mins: 5, badge: '加班保底｜5m', title: '⚡ 低電量不斷鏈：2 分鐘隨口講＋AI 自動改寫', desc: '再累也不中斷習慣！進 AI 口說室選「5 分鐘加班保底」，隨口講 2 分鐘今天學到或做的一件事即收工。', jumpView: 'voice', jumpLabel: '5m 口說保底' }
+];
+
+/* -------------------- State Management -------------------- */
+
+function loadState() {
+  const defaults = {
+    theme: window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light',
+    phase: '1',
+    lowBattery: false,
+    streak: 0,
+    lastCheckIn: '',
+    doneSlots: {},
+    model: 'gemini-2.5-flash',
+    speechRate: '1.0',
+    voiceURI: '',
+    blindListen: false,
+    masteredIds: {},
+    customCards: [],
+    upgradeNotes: [],
+    currentArticle: DEFAULT_ARTICLE
+  };
+  try {
+    const raw = localStorage.getItem(STATE_KEY);
+    return raw ? Object.assign(defaults, JSON.parse(raw)) : defaults;
+  } catch (_) {
+    return defaults;
+  }
+}
+
+let state = loadState();
+let currentCardFilter = 'all';
+let expandedCardIds = {};
+let chatHistory = []; // { role: 'user'|'model', text: string, coachTip?: string, revealed?: boolean }
+
+// Timer state
+let timerTotal = 900;
+let timerRemain = 900;
+let timerId = null;
+
+// Audio Recorder state
+let mediaRecorder = null;
+let audioChunks = [];
+let isRecordingAudio = false;
+
+function saveState() {
+  try {
+    localStorage.setItem(STATE_KEY, JSON.stringify(state));
+  } catch (_) {}
+}
+
+function getApiKey() {
+  return (localStorage.getItem(API_KEY_STORAGE) || '').trim();
+}
+
+function showToast(msg) {
+  const el = document.getElementById('toastMsg');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(showToast._tid);
+  showToast._tid = setTimeout(() => el.classList.remove('show'), 2600);
+}
+
+/* -------------------- Theme & Navigation -------------------- */
+
+function applyTheme() {
+  document.documentElement.setAttribute('data-theme', state.theme);
+}
+
+function switchView(viewName) {
+  document.querySelectorAll('.view-section').forEach(s => s.classList.remove('active'));
+  const target = document.getElementById('view-' + viewName);
+  if (target) target.classList.add('active');
+
+  document.querySelectorAll('.nav-tab').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.view === viewName);
+  });
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+/* -------------------- Gemini REST API Client -------------------- */
+
+async function callGemini({ systemInstruction, contents, jsonSchema = null }) {
+  const apiKey = getApiKey();
+  if (!apiKey) {
+    openSettingsModal();
+    throw new Error('請先在設定視窗貼上你的免費 Gemini API Key');
+  }
+
+  const model = state.model || 'gemini-2.5-flash';
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+
+  const payload = {
+    contents,
+    generationConfig: {
+      temperature: 0.7
+    }
+  };
+
+  if (systemInstruction) {
+    payload.systemInstruction = { parts: [{ text: systemInstruction }] };
+  }
+
+  if (jsonSchema) {
+    payload.generationConfig.responseMimeType = 'application/json';
+    payload.generationConfig.responseSchema = jsonSchema;
+  }
+
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload)
+  });
+
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const errMsg = (data && data.error && data.error.message) ? data.error.message : `HTTP ${res.status}`;
+    throw new Error(`Gemini API 呼叫失敗：${errMsg}`);
+  }
+
+  const text = data?.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('') || '';
+  if (!text) {
+    throw new Error('Gemini 未回傳內容，請再試一次');
+  }
+  return jsonSchema ? JSON.parse(text) : text;
+}
+
+/* -------------------- Speech Synthesis (Multi-Accent TTS) -------------------- */
+
+let availableVoices = [];
+
+function populateVoices() {
+  if (!('speechSynthesis' in window)) return;
+  const all = window.speechSynthesis.getVoices() || [];
+  availableVoices = all.filter(v => /^en(-|_)/i.test(v.lang));
+  const sel = document.getElementById('ttsVoiceSelect');
+  if (!sel) return;
+
+  if (availableVoices.length === 0) {
+    sel.innerHTML = '<option value="">系統預設英文語音</option>';
+    return;
+  }
+
+  sel.innerHTML = '<option value="">自動選擇預設英文口音</option>' + availableVoices.map(v => {
+    let accentTag = v.lang;
+    if (/IN/i.test(v.lang)) accentTag = '🇮🇳 印度工程口音 (' + v.lang + ')';
+    else if (/GB/i.test(v.lang)) accentTag = '🇬🇧 英國／歐洲語感 (' + v.lang + ')';
+    else if (/AU/i.test(v.lang)) accentTag = '🇦🇺 澳洲口音 (' + v.lang + ')';
+    else if (/US/i.test(v.lang)) accentTag = '🇺🇸 美式口音 (' + v.lang + ')';
+    return `<option value="${escapeHtml(v.voiceURI)}" ${state.voiceURI === v.voiceURI ? 'selected' : ''}>${escapeHtml(v.name)} — ${escapeHtml(accentTag)}</option>`;
+  }).join('');
+}
+
+function speakEnglish(text) {
+  if (!('speechSynthesis' in window) || !text) return;
+  window.speechSynthesis.cancel();
+  const utter = new SpeechSynthesisUtterance(text);
+  utter.lang = 'en-US';
+  utter.rate = parseFloat(state.speechRate || '1.0');
+  if (state.voiceURI && availableVoices.length > 0) {
+    const match = availableVoices.find(v => v.voiceURI === state.voiceURI);
+    if (match) {
+      utter.voice = match;
+      utter.lang = match.lang;
+    }
+  }
+  window.speechSynthesis.speak(utter);
+}
+
+/* -------------------- Settings Modal -------------------- */
+
+function updateApiPill() {
+  const pill = document.getElementById('openSettingsBtn');
+  const txt = document.getElementById('apiStatusText');
+  const hasKey = !!getApiKey();
+  pill.classList.toggle('connected', hasKey);
+  pill.classList.toggle('missing', !hasKey);
+  txt.textContent = hasKey ? 'Gemini 已就緒' : '設定 API Key';
+}
+
+function openSettingsModal() {
+  document.getElementById('apiKeyInput').value = getApiKey();
+  document.getElementById('geminiModelSelect').value = state.model || 'gemini-2.5-flash';
+  document.getElementById('speechRateSelect').value = state.speechRate || '1.0';
+  document.getElementById('keyTestResult').textContent = '';
+  populateVoices();
+  document.getElementById('settingsModal').classList.add('open');
+}
+
+function closeSettingsModal() {
+  document.getElementById('settingsModal').classList.remove('open');
+}
+
+async function saveAndTestApiKey() {
+  const val = document.getElementById('apiKeyInput').value.trim();
+  const resSpan = document.getElementById('keyTestResult');
+  state.model = document.getElementById('geminiModelSelect').value;
+  state.speechRate = document.getElementById('speechRateSelect').value;
+  state.voiceURI = document.getElementById('ttsVoiceSelect').value;
+  saveState();
+
+  if (!val) {
+    resSpan.style.color = 'var(--status-danger)';
+    resSpan.textContent = '請先貼上 API Key';
+    return;
+  }
+
+  localStorage.setItem(API_KEY_STORAGE, val);
+  updateApiPill();
+  resSpan.style.color = 'var(--text-secondary)';
+  resSpan.textContent = '連線測試中...';
+
+  try {
+    await callGemini({
+      contents: [{ role: 'user', parts: [{ text: 'Reply with OK only.' }] }]
+    });
+    resSpan.style.color = 'var(--status-ok)';
+    resSpan.textContent = '✓ 連線成功！可以開始 AI 語音對練了';
+    showToast('Gemini API 連線成功！');
+    setTimeout(() => closeSettingsModal(), 900);
+  } catch (err) {
+    resSpan.style.color = 'var(--status-danger)';
+    resSpan.textContent = err.message;
+  }
+}
+
+/* -------------------- View 1: Today Cockpit & Timer -------------------- */
+
+function renderTodayView() {
+  document.getElementById('streakCount').textContent = state.streak || 0;
+  document.getElementById('phaseSelect').value = state.phase || '1';
+  document.getElementById('phaseFocusBanner').textContent = PHASE_BANNERS[state.phase] || PHASE_BANNERS['1'];
+
+  const todayStr = new Date().toISOString().slice(0, 10);
+  const checkBtn = document.getElementById('checkInTodayBtn');
+  checkBtn.textContent = state.lastCheckIn === todayStr ? '今日已完成 ✓' : '完成今日打卡';
+
+  const lbBtn = document.getElementById('lowBatteryBtn');
+  lbBtn.textContent = state.lowBattery ? '切回標準 35m 課表' : '⚡ 加班 5m 保底';
+
+  const slots = state.lowBattery ? FALLBACK_SLOTS : STANDARD_SLOTS;
+  const listEl = document.getElementById('dailySlotsList');
+  listEl.innerHTML = slots.map(s => {
+    const done = !!state.doneSlots[s.id];
+    return `
+      <div class="slot-item ${done ? 'done' : ''}">
+        <label class="slot-left">
+          <input type="checkbox" class="slot-check" data-slot="${s.id}" ${done ? 'checked' : ''} />
+          <div>
+            <span class="badge ${s.id === 'fb1' ? 'badge-amber' : ''}">${escapeHtml(s.badge)}</span>
+            <div class="slot-title">${escapeHtml(s.title)}</div>
+            <p class="slot-desc">${escapeHtml(s.desc)}</p>
+          </div>
+        </label>
+        <div class="slot-actions">
+          <button type="button" class="btn btn-soft btn-sm slot-jump-btn" data-jump="${s.jumpView}" data-mins="${s.mins}" data-title="${escapeHtml(s.title)}">${escapeHtml(s.jumpLabel)}</button>
+          <button type="button" class="btn btn-secondary btn-sm slot-timer-btn" data-mins="${s.mins}" data-title="${escapeHtml(s.title)}">計時 ${s.mins}m</button>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function formatSec(sec) {
+  const m = Math.floor(sec / 60);
+  const s = sec % 60;
+  return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+}
+
+function updateTimerDisplay() {
+  document.getElementById('timerDisplay').textContent = formatSec(timerRemain);
+  const pct = timerTotal > 0 ? ((timerTotal - timerRemain) / timerTotal) * 100 : 0;
+  document.getElementById('timerProgressFill').style.width = Math.min(100, Math.max(0, pct)) + '%';
+}
+
+function setTimer(mins, label) {
+  stopTimer();
+  timerTotal = mins * 60;
+  timerRemain = timerTotal;
+  document.getElementById('timerTaskName').textContent = '目前計時：' + label;
+  updateTimerDisplay();
+}
+
+function playChime() {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(880, ctx.currentTime);
+    gain.gain.setValueAtTime(0.08, ctx.currentTime);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.28);
+  } catch (_) {}
+}
+
+function toggleTimer() {
+  const btn = document.getElementById('timerStartPauseBtn');
+  if (timerId) {
+    stopTimer();
+    return;
+  }
+  if (timerRemain <= 0) timerRemain = timerTotal;
+  btn.textContent = '暫停';
+  timerId = setInterval(() => {
+    timerRemain--;
+    if (timerRemain <= 0) {
+      timerRemain = 0;
+      stopTimer();
+      playChime();
+      showToast('⏱️ 計時完成！做得好！');
+    }
+    updateTimerDisplay();
+  }, 1000);
+}
+
+function stopTimer() {
+  if (timerId) {
+    clearInterval(timerId);
+    timerId = null;
+  }
+  document.getElementById('timerStartPauseBtn').textContent = '開始計時';
+}
+
+/* -------------------- View 2: Gemini AI Live Voice Roleplay -------------------- */
+
+function buildRoleplaySystemPrompt() {
+  const stage = document.getElementById('roleplayStageSelect').value;
+  const topic = document.getElementById('roleplayTopicSelect').value;
+  const persona = document.getElementById('roleplayPersonaSelect').value;
+
+  const stageDirectives = {
+    p1: `Scenario: 60-second structured semiconductor technical explanation on "${topic}". Push the user to explain clearly using [Conclusion -> Engineering Mechanism -> Fab Impact] and ask 1 realistic what-if follow-up question.`,
+    p2: `Scenario: Urgent Tool Down / Excursion escalation call on "${topic}". Push the user to report systematically: [Symptom & Lot Impact -> Containment & What Was Ruled Out -> Root Cause Hypothesis -> Next Action & ETA]. Challenge vague guesses.`,
+    p3: `Scenario: High-pressure cross-border conference call on "${topic}". Push the user (e.g., demand skipping a conditioning/safety step or set a tight deadline) so they practice clarifying numbers, empathizing with urgency, and pushing back professionally with SOP/yield risk.`,
+    p4: `Scenario: Job interview at a global semiconductor equipment vendor (ASML / Applied Materials / Lam / KLA) for an FSE/CSE/PE role, focusing on "${topic}". The candidate has a non-semiconductor STEM background and TOEIC 800+ English. Probe STAR details (individual actions, root-cause verification, safety mindset).`,
+    fb: `Scenario: Friendly 5-minute overtime low-battery check-in. Ask the user to casually explain 1 concept they learned recently or 1 engineering task from today in 60 seconds, then encourage them warmly.`
+  };
+
+  return `You are roleplaying as a ${persona} speaking with an engineer training for semiconductor FSE/CSE/PE/AE roles.\n` +
+    `${stageDirectives[stage] || stageDirectives.p1}\n` +
+    `IMPORTANT RULES:\n` +
+    `- Keep your spoken "managerReply" natural, realistic, and concise (2 to 4 sentences max) like a real phone/con-call so the user speaks more.\n` +
+    `- In "coachTip", provide 1 brief, practical coaching tip in Traditional Chinese with an upgraded English phrase ONLY if the user's previous turn was clunky or unstructured (otherwise set coachTip to "").`;
+}
+
+const TURN_JSON_SCHEMA = {
+  type: 'OBJECT',
+  properties: {
+    userTranscript: { type: 'STRING', description: 'Exact English transcript of user audio if audio was provided; empty string if text was provided.' },
+    coachTip: { type: 'STRING', description: '1-line concise Traditional Chinese + English phrasing upgrade tip for the user, or empty string.' },
+    managerReply: { type: 'STRING', description: 'Your concise 2-4 sentence spoken English response in character.' }
+  },
+  required: ['userTranscript', 'coachTip', 'managerReply']
+};
+
+function renderChatLog() {
+  const box = document.getElementById('chatLog');
+  if (chatHistory.length === 0) {
+    box.innerHTML = `
+      <div style="margin:auto; text-align:center; padding:24px 12px; color:var(--text-muted); font-size:0.84rem;">
+        點擊上方 <strong>「▶ 讓外商主管先開口出題」</strong>，<br/>或直接按下方 <strong>「🎙️ 錄音直傳 Gemini」</strong> 開始對講！
+      </div>
+    `;
+    return;
+  }
+
+  box.innerHTML = chatHistory.map((m, idx) => {
+    if (m.role === 'user') {
+      return `
+        <div class="msg-bubble msg-user">
+          <div class="msg-role"><span>你（Engineer）</span></div>
+          <div>${escapeHtml(m.text)}</div>
+        </div>
+      `;
+    } else {
+      const hideText = state.blindListen && !m.revealed;
+      return `
+        <div class="msg-bubble msg-ai">
+          <div class="msg-role">
+            <span>外商主管（AI Coach）</span>
+            <button type="button" class="btn btn-secondary btn-sm replay-tts-btn" data-idx="${idx}" style="padding:2px 7px; font-size:0.7rem;">🔊 重聽</button>
+          </div>
+          ${hideText
+            ? `<div class="blind-mask reveal-msg-btn" data-idx="${idx}">👂 純聽力盲測中（點擊顯示英文字幕）</div>`
+            : `<div>${escapeHtml(m.text)}</div>`
+          }
+          ${m.coachTip ? `<div class="coach-tip">💡 微調建議：${escapeHtml(m.coachTip)}</div>` : ''}
+        </div>
+      `;
+    }
+  }).join('');
+
+  box.scrollTop = box.scrollHeight;
+}
+
+function buildHistoryContents() {
+  return chatHistory.map(m => ({
+    role: m.role === 'user' ? 'user' : 'model',
+    parts: [{ text: m.text }]
+  }));
+}
+
+async function startRoleplayByManager() {
+  const btn = document.getElementById('startRoleplayBtn');
+  btn.disabled = true;
+  btn.textContent = '主管連線中...';
+  try {
+    chatHistory = [];
+    const res = await callGemini({
+      systemInstruction: buildRoleplaySystemPrompt(),
+      contents: [{ role: 'user', parts: [{ text: 'Start our voice call now with a realistic opening question or scenario prompt in character.' }] }],
+      jsonSchema: TURN_JSON_SCHEMA
+    });
+    chatHistory.push({ role: 'model', text: res.managerReply, coachTip: '', revealed: false });
+    renderChatLog();
+    speakEnglish(res.managerReply);
+  } catch (err) {
+    showToast(err.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '▶ 讓外商主管先開口出題';
+  }
+}
+
+async function sendUserTextTurn(userText) {
+  const clean = (userText || '').trim();
+  if (!clean) return;
+
+  chatHistory.push({ role: 'user', text: clean });
+  renderChatLog();
+  document.getElementById('chatTextInput').value = '';
+
+  const sendBtn = document.getElementById('sendTextBtn');
+  sendBtn.disabled = true;
+  sendBtn.textContent = '思考中...';
+
+  try {
+    const res = await callGemini({
+      systemInstruction: buildRoleplaySystemPrompt(),
+      contents: buildHistoryContents(),
+      jsonSchema: TURN_JSON_SCHEMA
+    });
+    chatHistory.push({ role: 'model', text: res.managerReply, coachTip: res.coachTip || '', revealed: false });
+    renderChatLog();
+    speakEnglish(res.managerReply);
+  } catch (err) {
+    showToast(err.message);
+  } finally {
+    sendBtn.disabled = false;
+    sendBtn.textContent = '送出';
+  }
+}
+
+async function toggleAudioRecording() {
+  const btn = document.getElementById('recordAudioBtn');
+
+  if (!getApiKey()) {
+    openSettingsModal();
+    showToast('請先設定 Gemini API Key');
+    return;
+  }
+
+  if (isRecordingAudio && mediaRecorder) {
+    mediaRecorder.stop();
+    return;
+  }
+
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    showToast('此瀏覽器不支援錄音，請改用鍵盤麥克風聽寫');
+    return;
+  }
+
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    const candidates = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg'];
+    const supported = candidates.find(m => window.MediaRecorder && MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m)) || '';
+    mediaRecorder = supported ? new MediaRecorder(stream, { mimeType: supported }) : new MediaRecorder(stream);
+    audioChunks = [];
+
+    mediaRecorder.ondataavailable = (e) => {
+      if (e.data && e.data.size > 0) audioChunks.push(e.data);
+    };
+
+    mediaRecorder.onstop = async () => {
+      isRecordingAudio = false;
+      btn.classList.remove('recording');
+      btn.textContent = '⏳ Gemini 聽取分析中...';
+      btn.disabled = true;
+      stream.getTracks().forEach(t => t.stop());
+
+      try {
+        const rawMime = (mediaRecorder.mimeType || 'audio/webm').split(';')[0];
+        const blob = new Blob(audioChunks, { type: rawMime });
+        const base64Audio = await blobToBase64(blob);
+
+        const priorContents = buildHistoryContents();
+        priorContents.push({
+          role: 'user',
+          parts: [
+            { text: 'Listen to my spoken English response in this audio clip. First transcribe what I said into "userTranscript", give a brief "coachTip" if my phrasing/structure can be sharper, and reply in character in "managerReply".' },
+            { inlineData: { mimeType: rawMime, data: base64Audio } }
+          ]
+        });
+
+        const res = await callGemini({
+          systemInstruction: buildRoleplaySystemPrompt(),
+          contents: priorContents,
+          jsonSchema: TURN_JSON_SCHEMA
+        });
+
+        const spokenText = (res.userTranscript || '').trim() || '(語音訊息已傳送)';
+        chatHistory.push({ role: 'user', text: spokenText });
+        chatHistory.push({ role: 'model', text: res.managerReply, coachTip: res.coachTip || '', revealed: false });
+        renderChatLog();
+        speakEnglish(res.managerReply);
+      } catch (err) {
+        showToast(err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '🎙️ 點一下錄音直傳 Gemini';
+      }
+    };
+
+    mediaRecorder.start();
+    isRecordingAudio = true;
+    btn.classList.add('recording');
+    btn.textContent = '⏹ 講完點此送出（錄音中...）';
+  } catch (err) {
+    showToast('無法開啟麥克風權限：' + err.message);
+  }
+}
+
+function startWebSpeechToText() {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) {
+    showToast('建議直接點左側「🎙️ 錄音直傳 Gemini」或用手機鍵盤麥克風！');
+    return;
+  }
+  const btn = document.getElementById('speechToTextBtn');
+  const rec = new SR();
+  rec.lang = 'en-US';
+  rec.interimResults = false;
+  btn.textContent = '👂 請說英文...';
+  rec.onresult = (e) => {
+    const transcript = e.results?.[0]?.[0]?.transcript || '';
+    if (transcript) {
+      document.getElementById('chatTextInput').value = transcript;
+    }
+  };
+  rec.onerror = () => showToast('語音辨識未偵測到聲音，可改用左側錄音直傳');
+  rec.onend = () => { btn.textContent = '🗣️ 語音轉文字輸入'; };
+  rec.start();
+}
+
+async function finishAndSummarizeSession() {
+  const userTurns = chatHistory.filter(m => m.role === 'user');
+  if (userTurns.length === 0) {
+    showToast('請先至少進行 1 輪英文對話再整理重點喔！');
+    return;
+  }
+
+  const btn = document.getElementById('finishAndSummarizeBtn');
+  btn.disabled = true;
+  btn.textContent = '✨ 正在萃取 3 重點存入字卡...';
+
+  const summarySchema = {
+    type: 'OBJECT',
+    properties: {
+      upgrades: {
+        type: 'ARRAY',
+        items: {
+          type: 'OBJECT',
+          properties: {
+            original: { type: 'STRING' },
+            upgraded: { type: 'STRING' },
+            reasonZh: { type: 'STRING' }
+          },
+          required: ['original', 'upgraded', 'reasonZh']
+        }
+      },
+      newCards: {
+        type: 'ARRAY',
+        items: {
+          type: 'OBJECT',
+          properties: {
+            term: { type: 'STRING' },
+            zh: { type: 'STRING' },
+            ex: { type: 'STRING' }
+          },
+          required: ['term', 'zh', 'ex']
+        }
+      }
+    },
+    required: ['upgrades', 'newCards']
+  };
+
+  const transcriptText = chatHistory.map(m => `${m.role === 'user' ? 'Engineer' : 'Manager'}: ${m.text}`).join('\n');
+
+  try {
+    const res = await callGemini({
+      contents: [{
+        role: 'user',
+        parts: [{
+          text: `Review my semiconductor English voice practice transcript below:\n\n${transcriptText}\n\n` +
+            `1. Pick up to 3 sentences from "Engineer" and upgrade them into crisp, natural foreign-vendor engineering English (explain why in Traditional Chinese in reasonZh).\n` +
+            `2. Extract 3 high-value semiconductor equipment, troubleshooting, or con-call phrases from this session as flashcards (zh in Traditional Chinese, ex as a 1-line practical fab sentence).`
+        }]
+      }],
+      jsonSchema: summarySchema
+    });
+
+    const today = new Date().toISOString().slice(0, 10);
+    (res.upgrades || []).forEach(u => {
+      state.upgradeNotes.unshift({
+        date: today,
+        original: u.original,
+        upgraded: u.upgraded,
+        reasonZh: u.reasonZh
+      });
+    });
+    state.upgradeNotes = state.upgradeNotes.slice(0, 30);
+
+    (res.newCards || []).forEach((c, idx) => {
+      const exists = getAllCards().some(existing => existing.term.toLowerCase() === c.term.toLowerCase());
+      if (!exists) {
+        state.customCards.unshift({
+          id: 'ai_' + Date.now() + '_' + idx,
+          cat: 'ai',
+          term: c.term,
+          zh: c.zh,
+          ex: c.ex
+        });
+      }
+    });
+
+    saveState();
+    currentCardFilter = 'ai';
+    renderCardsView();
+    switchView('cards');
+    showToast('🎉 已自動整理 3 句升級講法＋3 張新字卡！');
+  } catch (err) {
+    showToast(err.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '✨ 結束並自動抓 3 重點存字卡';
+  }
+}
+
+/* -------------------- View 3: Daytime AI Semiconductor Reader -------------------- */
+
+function renderReaderView() {
+  const art = state.currentArticle || DEFAULT_ARTICLE;
+  document.getElementById('articleTopicBadge').textContent = art.topicBadge || 'AI 客製外商短文';
+  document.getElementById('articleTitle').textContent = art.title;
+  document.getElementById('articleBody').textContent = art.body;
+  document.getElementById('articleTakeaway').textContent = art.takeawayZh;
+
+  const termsEl = document.getElementById('articleTermsList');
+  termsEl.innerHTML = (art.terms || []).map((t, idx) => `
+    <div class="term-row">
+      <div>
+        <strong style="font-size:0.86rem;">${escapeHtml(t.term)}</strong>
+        <div class="slot-desc">${escapeHtml(t.zh)}</div>
+        <div style="font-family:var(--font-mono); font-size:0.76rem; margin-top:4px; color:var(--text-secondary);">"${escapeHtml(t.ex)}"</div>
+      </div>
+      <button type="button" class="btn btn-soft btn-sm save-article-term-btn" data-idx="${idx}" style="flex-shrink:0;">＋存字卡</button>
+    </div>
+  `).join('');
+}
+
+async function generateDailyArticle() {
+  const topic = document.getElementById('readerTopicSelect').value;
+  const btn = document.getElementById('generateArticleBtn');
+  btn.disabled = true;
+  btn.textContent = '✨ Gemini 撰寫外商短文中...';
+
+  const articleSchema = {
+    type: 'OBJECT',
+    properties: {
+      title: { type: 'STRING' },
+      body: { type: 'STRING', description: '3 concise paragraphs (~180 words total) in authentic semiconductor vendor English suitable for mobile reading.' },
+      takeawayZh: { type: 'STRING', description: 'Traditional Chinese summary of the core semiconductor mechanism for a non-semi STEM engineer, starting with 💡.' },
+      terms: {
+        type: 'ARRAY',
+        items: {
+          type: 'OBJECT',
+          properties: {
+            term: { type: 'STRING' },
+            zh: { type: 'STRING' },
+            ex: { type: 'STRING' }
+          },
+          required: ['term', 'zh', 'ex']
+        }
+      }
+    },
+    required: ['title', 'body', 'takeawayZh', 'terms']
+  };
+
+  try {
+    const res = await callGemini({
+      contents: [{
+        role: 'user',
+        parts: [{
+          text: `Write a crisp, high-value 180-word semiconductor engineering mini-article on "${topic}" written like an ASML / Applied Materials / Lam Research technical brief for an engineer with TOEIC 800+ English and a STEM background new to fabs. Include 3 short paragraphs separated by \\n\\n, a Traditional Chinese engineering takeaway, and 3 essential domain terms.`
+        }]
+      }],
+      jsonSchema: articleSchema
+    });
+
+    state.currentArticle = {
+      topicBadge: '✨ Gemini 即時生成短文',
+      title: res.title,
+      body: res.body,
+      takeawayZh: res.takeawayZh,
+      terms: (res.terms || []).slice(0, 3)
+    };
+    saveState();
+    renderReaderView();
+    showToast('今日半導體短文已生成！');
+  } catch (err) {
+    showToast(err.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '✨ 用 Gemini 生成今日短文';
+  }
+}
+
+/* -------------------- View 4: Flashcards & Review Notebook -------------------- */
+
+function getAllCards() {
+  return [...(state.customCards || []), ...BUILTIN_CARDS];
+}
+
+function renderCardsView() {
+  const allCards = getAllCards();
+  const unmasteredTotal = allCards.filter(c => !state.masteredIds[c.id]).length;
+  document.getElementById('unmasteredCounter').textContent = unmasteredTotal;
+
+  document.querySelectorAll('.card-filter-btn').forEach(b => {
+    const active = b.dataset.cat === currentCardFilter;
+    b.className = `btn ${active ? 'btn-primary' : 'btn-secondary'} btn-sm card-filter-btn`;
+  });
+
+  const onlyUnmastered = document.getElementById('onlyUnmasteredCheck').checked;
+  const filtered = allCards.filter(c => {
+    if (currentCardFilter !== 'all' && c.cat !== currentCardFilter) return false;
+    if (onlyUnmastered && state.masteredIds[c.id]) return false;
+    return true;
+  });
+
+  const catNames = { semi: '設備製程', rca: '異常排查', concall: '會議攻防', ai: '✨ AI 新增' };
+  const grid = document.getElementById('flashcardsGrid');
+
+  if (filtered.length === 0) {
+    grid.innerHTML = `<div class="card" style="grid-column: 1 / -1; text-align:center; color:var(--text-muted); font-size:0.85rem;">目前此分類沒有待複習字卡！可切換其他分類或到 AI 口說室自動累積新卡。</div>`;
+  } else {
+    grid.innerHTML = filtered.map(c => {
+      const exp = !!expandedCardIds[c.id];
+      const mastered = !!state.masteredIds[c.id];
+      return `
+        <div class="flashcard" data-cardid="${c.id}">
+          <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:8px;">
+            <div>
+              <span class="badge ${c.cat === 'ai' ? 'badge-amber' : ''}">${catNames[c.cat] || '實戰詞彙'}</span>
+              <div style="font-weight:700; font-size:0.92rem; margin-top:5px;">${escapeHtml(c.term)}</div>
+            </div>
+            <div style="display:flex; gap:5px; flex-shrink:0;">
+              <button type="button" class="btn btn-secondary btn-sm speak-card-btn" data-speak="${escapeHtml(c.ex)}" title="朗讀例句">🔊</button>
+              <button type="button" class="btn ${mastered ? 'btn-primary' : 'btn-secondary'} btn-sm master-card-btn" data-id="${c.id}">
+                ${mastered ? '已熟 ✓' : '待練'}
+              </button>
+            </div>
+          </div>
+          ${exp ? `
+            <div style="margin-top:9px; padding-top:8px; border-top:1px solid var(--border-subtle); font-size:0.82rem;">
+              <div><strong>現場語境：</strong>${escapeHtml(c.zh)}</div>
+              <div class="flashcard-example">"${escapeHtml(c.ex)}"</div>
+            </div>
+          ` : `<div style="margin-top:6px; font-size:0.76rem; color:var(--text-muted);">點擊展開語境與外商例句 ▾</div>`}
+        </div>
+      `;
+    }).join('');
+  }
+
+  // Render Upgrade Notes
+  const notesEl = document.getElementById('upgradeNotesList');
+  if (!state.upgradeNotes || state.upgradeNotes.length === 0) {
+    notesEl.innerHTML = `<div style="font-size:0.82rem; color:var(--text-muted); padding:8px 0;">尚無自動改寫紀錄。晚間在「AI 口說室」練完按一下「✨ 結束並自動抓 3 重點存字卡」，你的專屬改寫就會自動出現在這裡！</div>`;
+  } else {
+    notesEl.innerHTML = state.upgradeNotes.map(n => `
+      <div class="upgrade-item">
+        <div style="font-size:0.72rem; color:var(--text-muted);">${escapeHtml(n.date || '')}</div>
+        <div style="color:var(--text-secondary);">❌ 原句：${escapeHtml(n.original)}</div>
+        <div style="font-weight:700; color:var(--brand-primary);">✅ 外商升級：${escapeHtml(n.upgraded)}</div>
+        <div style="font-size:0.77rem; color:var(--text-secondary);">💡 ${escapeHtml(n.reasonZh)}</div>
+      </div>
+    `).join('');
+  }
+}
+
+/* -------------------- Utilities & Event Wiring -------------------- */
+
+function escapeHtml(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function blobToBase64(blob) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      const dataUrl = String(reader.result || '');
+      const commaIdx = dataUrl.indexOf(',');
+      resolve(commaIdx >= 0 ? dataUrl.slice(commaIdx + 1) : dataUrl);
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(blob);
+  });
+}
+
+function bindEvents() {
+  // Navigation
+  document.querySelectorAll('.nav-tab').forEach(btn => {
+    btn.addEventListener('click', () => switchView(btn.dataset.view));
+  });
+
+  // Theme Toggle
+  document.getElementById('themeToggleBtn').addEventListener('click', () => {
+    state.theme = state.theme === 'dark' ? 'light' : 'dark';
+    saveState();
+    applyTheme();
+  });
+
+  // Settings Modal
+  document.getElementById('openSettingsBtn').addEventListener('click', openSettingsModal);
+  document.getElementById('closeSettingsBtn').addEventListener('click', closeSettingsModal);
+  document.getElementById('settingsModal').addEventListener('click', (e) => {
+    if (e.target.id === 'settingsModal') closeSettingsModal();
+  });
+
+  document.getElementById('toggleKeyVisibilityBtn').addEventListener('click', (e) => {
+    const input = document.getElementById('apiKeyInput');
+    const isPwd = input.type === 'password';
+    input.type = isPwd ? 'text' : 'password';
+    e.currentTarget.textContent = isPwd ? '隱藏' : '顯示';
+  });
+
+  document.getElementById('saveAndTestKeyBtn').addEventListener('click', saveAndTestApiKey);
+  document.getElementById('clearKeyBtn').addEventListener('click', () => {
+    localStorage.removeItem(API_KEY_STORAGE);
+    document.getElementById('apiKeyInput').value = '';
+    document.getElementById('keyTestResult').textContent = '已清除本機 API Key';
+    updateApiPill();
+  });
+
+  document.getElementById('geminiModelSelect').addEventListener('change', (e) => {
+    state.model = e.target.value;
+    saveState();
+  });
+
+  document.getElementById('speechRateSelect').addEventListener('change', (e) => {
+    state.speechRate = e.target.value;
+    saveState();
+  });
+
+  document.getElementById('ttsVoiceSelect').addEventListener('change', (e) => {
+    state.voiceURI = e.target.value;
+    saveState();
+  });
+
+  // Today View Events
+  document.getElementById('checkInTodayBtn').addEventListener('click', () => {
+    const todayStr = new Date().toISOString().slice(0, 10);
+    if (state.lastCheckIn !== todayStr) {
+      state.streak = (state.streak || 0) + 1;
+      state.lastCheckIn = todayStr;
+      state.doneSlots = {};
+      saveState();
+      showToast(`🔥 連續打卡第 ${state.streak} 天！距離外商更近一步！`);
+    } else {
+      showToast('今天已經完成打卡囉！');
+    }
+    renderTodayView();
+  });
+
+  document.getElementById('phaseSelect').addEventListener('change', (e) => {
+    state.phase = e.target.value;
+    const map = { '1': 'p1', '2': 'p2', '3': 'p3', '4': 'p4' };
+    document.getElementById('roleplayStageSelect').value = map[state.phase] || 'p1';
+    saveState();
+    renderTodayView();
+  });
+
+  document.getElementById('lowBatteryBtn').addEventListener('click', () => {
+    state.lowBattery = !state.lowBattery;
+    if (state.lowBattery) {
+      document.getElementById('roleplayStageSelect').value = 'fb';
+      setTimer(5, '加班低電量保底（5m）');
+    } else {
+      setTimer(15, '睡前 AI 語音對練（15m）');
+    }
+    saveState();
+    renderTodayView();
+  });
+
+  document.getElementById('timerStartPauseBtn').addEventListener('click', toggleTimer);
+  document.getElementById('timerResetBtn').addEventListener('click', () => {
+    stopTimer();
+    timerRemain = timerTotal;
+    updateTimerDisplay();
+  });
+
+  document.querySelectorAll('.timer-preset').forEach(btn => {
+    btn.addEventListener('click', () => setTimer(Number(btn.dataset.mins), btn.dataset.label));
+  });
+
+  document.getElementById('dailySlotsList').addEventListener('click', (e) => {
+    const check = e.target.closest('.slot-check');
+    if (check) {
+      const id = check.dataset.slot;
+      state.doneSlots[id] = check.checked;
+      saveState();
+      renderTodayView();
+      return;
+    }
+    const timerBtn = e.target.closest('.slot-timer-btn');
+    if (timerBtn) {
+      setTimer(Number(timerBtn.dataset.mins), timerBtn.dataset.title);
+      showToast(`已設定計時 ${timerBtn.dataset.mins} 分鐘`);
+      return;
+    }
+    const jumpBtn = e.target.closest('.slot-jump-btn');
+    if (jumpBtn) {
+      setTimer(Number(jumpBtn.dataset.mins), jumpBtn.dataset.title);
+      switchView(jumpBtn.dataset.jump);
+    }
+  });
+
+  // Voice Roleplay Events
+  document.getElementById('blindListenToggle').checked = !!state.blindListen;
+  document.getElementById('blindListenToggle').addEventListener('change', (e) => {
+    state.blindListen = e.target.checked;
+    saveState();
+    renderChatLog();
+  });
+
+  document.getElementById('startRoleplayBtn').addEventListener('click', startRoleplayByManager);
+  document.getElementById('finishAndSummarizeBtn').addEventListener('click', finishAndSummarizeSession);
+  document.getElementById('clearChatBtn').addEventListener('click', () => {
+    chatHistory = [];
+    if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+    renderChatLog();
+  });
+
+  document.getElementById('recordAudioBtn').addEventListener('click', toggleAudioRecording);
+  document.getElementById('speechToTextBtn').addEventListener('click', startWebSpeechToText);
+  document.getElementById('sendTextBtn').addEventListener('click', () => {
+    sendUserTextTurn(document.getElementById('chatTextInput').value);
+  });
+  document.getElementById('chatTextInput').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.isComposing) {
+      e.preventDefault();
+      sendUserTextTurn(e.target.value);
+    }
+  });
+
+  document.getElementById('chatLog').addEventListener('click', (e) => {
+    const replayBtn = e.target.closest('.replay-tts-btn');
+    if (replayBtn) {
+      const m = chatHistory[Number(replayBtn.dataset.idx)];
+      if (m) speakEnglish(m.text);
+      return;
+    }
+    const revealBtn = e.target.closest('.reveal-msg-btn');
+    if (revealBtn) {
+      const m = chatHistory[Number(revealBtn.dataset.idx)];
+      if (m) {
+        m.revealed = true;
+        renderChatLog();
+      }
+    }
+  });
+
+  // Reader Events
+  document.getElementById('generateArticleBtn').addEventListener('click', generateDailyArticle);
+  document.getElementById('readArticleAloudBtn').addEventListener('click', () => {
+    const art = state.currentArticle || DEFAULT_ARTICLE;
+    speakEnglish(`${art.title}. ${art.body}`);
+  });
+  document.getElementById('stopSpeechBtn').addEventListener('click', () => {
+    if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+  });
+
+  document.getElementById('articleTermsList').addEventListener('click', (e) => {
+    const saveBtn = e.target.closest('.save-article-term-btn');
+    if (!saveBtn) return;
+    const art = state.currentArticle || DEFAULT_ARTICLE;
+    const termObj = (art.terms || [])[Number(saveBtn.dataset.idx)];
+    if (!termObj) return;
+
+    const exists = getAllCards().some(c => c.term.toLowerCase() === termObj.term.toLowerCase());
+    if (exists) {
+      showToast('這張術語已經在你的字卡庫裡囉！');
+      return;
+    }
+    state.customCards.unshift({
+      id: 'ai_' + Date.now(),
+      cat: 'ai',
+      term: termObj.term,
+      zh: termObj.zh,
+      ex: termObj.ex
+    });
+    saveState();
+    renderCardsView();
+    showToast(`已將「${termObj.term}」加入字卡庫！`);
+  });
+
+  // Flashcards Events
+  document.querySelectorAll('.card-filter-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      currentCardFilter = btn.dataset.cat;
+      renderCardsView();
+    });
+  });
+
+  document.getElementById('onlyUnmasteredCheck').addEventListener('change', renderCardsView);
+
+  document.getElementById('flashcardsGrid').addEventListener('click', (e) => {
+    const speakBtn = e.target.closest('.speak-card-btn');
+    if (speakBtn) {
+      e.stopPropagation();
+      speakEnglish(speakBtn.dataset.speak);
+      return;
+    }
+    const masterBtn = e.target.closest('.master-card-btn');
+    if (masterBtn) {
+      e.stopPropagation();
+      const id = masterBtn.dataset.id;
+      state.masteredIds[id] = !state.masteredIds[id];
+      saveState();
+      renderCardsView();
+      return;
+    }
+    const cardEl = e.target.closest('.flashcard');
+    if (cardEl) {
+      const id = cardEl.dataset.cardid;
+      expandedCardIds[id] = !expandedCardIds[id];
+      renderCardsView();
+    }
+  });
+}
+
+/* -------------------- Bootstrap & PWA Registration -------------------- */
+
+function initApp() {
+  applyTheme();
+  updateApiPill();
+  bindEvents();
+  renderTodayView();
+  renderChatLog();
+  renderReaderView();
+  renderCardsView();
+  updateTimerDisplay();
+
+  if ('speechSynthesis' in window) {
+    populateVoices();
+    window.speechSynthesis.onvoiceschanged = populateVoices;
+  }
+
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  }
+}
+
+document.addEventListener('DOMContentLoaded', initApp);
