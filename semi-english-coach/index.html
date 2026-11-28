@@ -85,11 +85,11 @@
           </div>
 
           <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
-            <select id="phaseSelect" class="select" style="width:auto; font-size:0.8rem; padding:6px 10px;" aria-label="選擇訓練階段">
-              <option value="1">M1–M6｜製程打底 × 60s 表達</option>
-              <option value="2">M7–M12｜多國口音 × 異常回報</option>
-              <option value="3">M13–M18｜Con-call 攻防 Push Back</option>
-              <option value="4">M19–M24｜非本科轉譯 × 外商面試</option>
+            <select id="phaseSelect" class="select" style="width:auto; max-width:100%; font-size:0.8rem; padding:6px 10px;" aria-label="選擇訓練階段">
+              <option value="1">Stage 1 (M1–M4)｜語感復健 × 多益熱身</option>
+              <option value="2">Stage 2 (M5–M9)｜衝刺多益 900+ 金證</option>
+              <option value="3">Stage 3 (M10–M16)｜外商測驗 × 半導體製程</option>
+              <option value="4">Stage 4 (M17–M24)｜跨國會議 × 外商面試</option>
             </select>
             <button id="lowBatteryBtn" type="button" class="btn btn-amber btn-sm">⚡ 加班 5m 保底</button>
           </div>
@@ -114,10 +114,10 @@
           <div id="timerProgressFill" class="progress-fill"></div>
         </div>
         <div class="preset-chips">
+          <button type="button" class="btn btn-secondary btn-sm timer-preset" data-mins="2" data-label="HireVue 限時口說模擬（2m）">2m HireVue</button>
           <button type="button" class="btn btn-secondary btn-sm timer-preset" data-mins="3" data-label="下午重點掃描（3m）">3m 掃描</button>
           <button type="button" class="btn btn-secondary btn-sm timer-preset" data-mins="5" data-label="加班低電量保底（5m）">5m 保底</button>
-          <button type="button" class="btn btn-secondary btn-sm timer-preset" data-mins="8" data-label="晨間外商技術精讀（8m）">8m 閱讀</button>
-          <button type="button" class="btn btn-secondary btn-sm timer-preset" data-mins="10" data-label="午休多國口音聽力（10m）">10m 聽力</button>
+          <button type="button" class="btn btn-secondary btn-sm timer-preset" data-mins="8" data-label="白天多益刷題／技術精讀（8m）">8m 刷題精讀</button>
           <button type="button" class="btn btn-secondary btn-sm timer-preset" data-mins="15" data-label="睡前 AI 語音對練（15m）">15m 口說</button>
         </div>
       </div>
@@ -127,14 +127,14 @@
     </section>
 
     <!-- ================================================================
-         VIEW 2: GEMINI AI LIVE VOICE ROLEPLAY ROOM
+         VIEW 2: GEMINI AI LIVE VOICE & VENDOR ASSESSMENT ROOM
          ================================================================ -->
     <section id="view-voice" class="view-section" aria-labelledby="voiceHeading">
       <div class="card">
         <div class="card-header">
           <div>
-            <h2 id="voiceHeading" class="card-title">AI 外商主管語音對練室</h2>
-            <p class="card-desc">直接開口錄音或語音輸入，Gemini 會聽取你的表達並以主管身分即時追問與語音回覆。</p>
+            <h2 id="voiceHeading" class="card-title">AI 口說＆外商特化測驗室</h2>
+            <p class="card-desc">支援多益聽說復健、Versant 聽音即刻複誦、HireVue 90秒限時錄音與外商主管角色扮演。</p>
           </div>
           <label style="display:flex; align-items:center; gap:5px; font-size:0.76rem; color:var(--text-secondary); cursor:pointer; flex-shrink:0;">
             <input id="blindListenToggle" type="checkbox" style="accent-color:var(--brand-primary);" />
@@ -144,19 +144,23 @@
 
         <div class="form-grid form-grid-3" style="margin-bottom:10px;">
           <div>
-            <label for="roleplayStageSelect" class="field-label">對練情境</label>
+            <label for="roleplayStageSelect" class="field-label">訓練／測驗模式</label>
             <select id="roleplayStageSelect" class="select">
-              <option value="p1">M1–M6｜原理 60s 結構快講</option>
-              <option value="p2">M7–M12｜Tool Down 異常回報</option>
-              <option value="p3">M13–M18｜跨國會議 Push Back</option>
-              <option value="p4">M19–M24｜非本科 STAR 面試</option>
+              <option value="toeic_warmup">🏆 Stage 1–2｜多益跟讀＆信件口頭摘要</option>
+              <option value="versant">🧪 Stage 3｜Versant/領思「聽音原句複誦」</option>
+              <option value="hirevue">🎥 Stage 3｜HireVue 單向視訊 90s 計時考</option>
+              <option value="p1">🔬 Stage 3｜半導體原理 60s 結構快講</option>
+              <option value="p2">🚨 Stage 3–4｜Tool Down 異常排查回報</option>
+              <option value="p3">🌍 Stage 4｜跨國會議攻防 Push Back</option>
+              <option value="p4">🎯 Stage 4｜非本科理工 STAR 模擬面試</option>
               <option value="fb">⚡ 5 分鐘加班低電量隨口練</option>
             </select>
           </div>
           <div>
-            <label for="roleplayTopicSelect" class="field-label">技術／專案主題</label>
+            <label for="roleplayTopicSelect" class="field-label">情境／技術主題</label>
             <select id="roleplayTopicSelect" class="select">
-              <option value="EUV / DUV Lithography & Wafer Alignment">EUV / DUV 微影與對準</option>
+              <option value="Factory Equipment Procurement, Warranty & Maintenance Schedule (TOEIC Business)">多益科技製造：設備採購、保固與維修排程</option>
+              <option value="EUV / DUV Lithography & Wafer Alignment">EUV / DUV 微影與晶圓對準</option>
               <option value="Plasma Etch Chamber & RF Match Alarm">電漿蝕刻與 RF 匹配異常</option>
               <option value="CVD / ALD Thin Film Uniformity">CVD / ALD 薄膜沉積均勻度</option>
               <option value="High-Vacuum Pump-Down & Leak Check">高真空抽氣超時與測漏</option>
@@ -165,8 +169,9 @@
             </select>
           </div>
           <div>
-            <label for="roleplayPersonaSelect" class="field-label">對練對象風格</label>
+            <label for="roleplayPersonaSelect" class="field-label">考官／對象風格</label>
             <select id="roleplayPersonaSelect" class="select">
+              <option value="clear international English examiner & encouraging coach">標準國際考官（清晰引導・精準評分）</option>
               <option value="direct Dutch/European equipment manager (concise, strict on safety & SOP)">荷蘭／歐洲主管（重 SOP・直接）</option>
               <option value="fast-paced US HQ senior engineer (data-driven, probes root cause)">美商總部資深研發（重數據追根因）</option>
               <option value="urgent Fab customer Process Engineer pushing for immediate recovery">晶圓廠急迫客戶 PE（高壓催復機）</option>
@@ -175,7 +180,7 @@
         </div>
 
         <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
-          <button id="startRoleplayBtn" type="button" class="btn btn-soft btn-sm">▶ 讓外商主管先開口出題</button>
+          <button id="startRoleplayBtn" type="button" class="btn btn-soft btn-sm">▶ 讓考官／主管先出題</button>
           <button id="finishAndSummarizeBtn" type="button" class="btn btn-amber btn-sm">✨ 結束並自動抓 3 重點存字卡</button>
           <button id="clearChatBtn" type="button" class="btn btn-secondary btn-sm">清空對話</button>
         </div>
@@ -203,31 +208,33 @@
     </section>
 
     <!-- ================================================================
-         VIEW 3: DAYTIME 8-MIN AI SEMICONDUCTOR READER
+         VIEW 3: DAYTIME 8-MIN TOEIC 900+ DRILL & SEMICONDUCTOR READER
          ================================================================ -->
     <section id="view-reader" class="view-section" aria-labelledby="readerHeading">
       <div class="card">
         <div class="card-header">
           <div>
-            <h2 id="readerHeading" class="card-title">白天 8 分鐘：AI 半導體設備精讀＆聽力</h2>
-            <p class="card-desc">用外商英文同步建立非本科缺少的半導體設備與製程常識，支援整篇多國口音朗讀。</p>
+            <h2 id="readerHeading" class="card-title">白天 8 分鐘：多益 900+ 刷題＆外商精讀</h2>
+            <p class="card-desc">前半年專攻新制多益高分陷阱與同義替換；考完多益無縫切換外商英檢與半導體設備短文。</p>
           </div>
         </div>
 
         <div class="form-grid form-grid-2" style="margin-bottom:10px;">
           <div>
-            <label for="readerTopicSelect" class="field-label">選擇想補強的半導體模組</label>
+            <label for="readerTopicSelect" class="field-label">選擇今日刷題／精讀模組</label>
             <select id="readerTopicSelect" class="select">
-              <option value="How EUV & DUV Lithography Scanners Expose Wafers">微影系統：EUV / DUV 曝光與對準原理</option>
-              <option value="Plasma Etching Basics: Anisotropic Etch, RF Power & Selectivity">電漿蝕刻：RF 功率、選擇比與腔體機制</option>
-              <option value="CVD vs PVD vs ALD Thin Film Deposition in Fabs">薄膜製程：CVD / PVD / ALD 差異與應用</option>
-              <option value="Vacuum Subsystems, Turbomolecular Pumps & Helium Leak Checks">機台共通硬體：高真空泵浦與氦氣測漏</option>
-              <option value="Preventive Maintenance (PM), Chamber Seasoning & Particle Control">FSE 日常：預防保養、暖腔與微粒控制</option>
-              <option value="8D Root Cause Analysis & Escalation Etiquette in Equipment Vendors">外商文化：8D 根因排查與跨國升級回報</option>
+              <option value="TOEIC_P5">🎯 【多益奪金】Part 5 秒殺詞性／連接詞與商務高頻陷阱</option>
+              <option value="TOEIC_P7">🎯 【多益奪金】Part 7 科技廠設備報修與採購雙篇閱讀</option>
+              <option value="VENDOR_TEST">🧪 【外商英檢】Linguaskill 領思／商務情境克漏字與細節題</option>
+              <option value="How EUV & DUV Lithography Scanners Expose Wafers">🔬 微影系統：EUV / DUV 曝光與對準原理</option>
+              <option value="Plasma Etching Basics: Anisotropic Etch, RF Power & Selectivity">🔬 電漿蝕刻：RF 功率、選擇比與腔體機制</option>
+              <option value="CVD vs PVD vs ALD Thin Film Deposition in Fabs">🔬 薄膜製程：CVD / PVD / ALD 差異與應用</option>
+              <option value="Vacuum Subsystems, Turbomolecular Pumps & Helium Leak Checks">🔬 機台硬體：高真空泵浦與氦氣測漏</option>
+              <option value="Preventive Maintenance (PM), Chamber Seasoning & Particle Control">🔬 FSE 日常：預防保養、暖腔與微粒控制</option>
             </select>
           </div>
           <div style="display:flex; align-items:flex-end; gap:8px;">
-            <button id="generateArticleBtn" type="button" class="btn btn-primary btn-block">✨ 用 Gemini 生成今日短文</button>
+            <button id="generateArticleBtn" type="button" class="btn btn-primary btn-block">✨ 用 Gemini 生成今日題組／短文</button>
           </div>
         </div>
 
@@ -245,19 +252,31 @@
 
           <div id="articleTakeaway" class="helper-box" style="margin-top:12px;"></div>
 
-          <h4 class="field-label" style="margin-top:14px;">本篇必學術語（點擊可一鍵存入你的字卡庫）</h4>
+          <!-- Interactive 2-Question TOEIC / Reading Comprehension Check -->
+          <div id="articleQuizSection" style="margin-top:14px;">
+            <h4 class="field-label">📝 即時實戰測驗（點擊選項立即批改解析）</h4>
+            <div id="articleQuizList" style="display:flex; flex-direction:column; gap:10px;"></div>
+          </div>
+
+          <h4 class="field-label" style="margin-top:14px;">本篇必學同義替換／專業術語（一鍵存入字卡庫）</h4>
           <div id="articleTermsList" class="term-list"></div>
         </div>
       </div>
 
       <!-- Curated External Accent Channels -->
       <div class="card">
-        <h3 class="card-title" style="margin-bottom:8px;">午休 10 分鐘：真實多國工程師口音外部片單</h3>
+        <h3 class="card-title" style="margin-bottom:8px;">午休 10 分鐘：多益四國口音＆外商工程師片單</h3>
         <div class="form-grid form-grid-2">
+          <a href="https://www.youtube.com/results?search_query=TOEIC+Part+3+Part+4+British+Australian+accent+practice" target="_blank" rel="noopener" class="term-row" style="text-decoration:none; color:inherit;">
+            <div>
+              <strong style="font-size:0.86rem; color:var(--brand-primary);">新制多益 英／澳／美口音聽力題組 ↗</strong>
+              <p class="slot-desc">Stage 1–2 必刷：喚醒 Part 3 三人對話與意圖題敏銳度</p>
+            </div>
+          </a>
           <a href="https://www.asml.com/en/news/stories" target="_blank" rel="noopener" class="term-row" style="text-decoration:none; color:inherit;">
             <div>
               <strong style="font-size:0.86rem; color:var(--brand-primary);">ASML Stories 官方專欄 ↗</strong>
-              <p class="slot-desc">最道地的歐洲外商設備工程師文章與微影圖解</p>
+              <p class="slot-desc">Stage 3–4 必讀：最道地的歐洲外商設備工程師文章</p>
             </div>
           </a>
           <a href="https://www.youtube.com/@Asianometry" target="_blank" rel="noopener" class="term-row" style="text-decoration:none; color:inherit;">
@@ -266,16 +285,10 @@
               <p class="slot-desc">清晰美式口音＋3D 動畫拆解晶片製程與機台構造</p>
             </div>
           </a>
-          <a href="https://www.youtube.com/@asmlcompany" target="_blank" rel="noopener" class="term-row" style="text-decoration:none; color:inherit;">
-            <div>
-              <strong style="font-size:0.86rem; color:var(--brand-primary);">ASML YouTube 工程師訪談 ↗</strong>
-              <p class="slot-desc">特訓荷蘭與歐洲非母語工程師的真實會議口音</p>
-            </div>
-          </a>
           <a href="https://www.youtube.com/results?search_query=NPTEL+VLSI+Fabrication+Technology+plasma+etching" target="_blank" rel="noopener" class="term-row" style="text-decoration:none; color:inherit;">
             <div>
               <strong style="font-size:0.86rem; color:var(--brand-primary);">NPTEL 印度理工製程課 ↗</strong>
-              <p class="slot-desc">一舉攻克美商設備總部最常見的印度口音＋製程詞彙</p>
+              <p class="slot-desc">Stage 3–4 特訓：攻克美商總部常見印度口音＋製程詞彙</p>
             </div>
           </a>
         </div>
@@ -290,6 +303,7 @@
         <div class="filter-bar">
           <div class="pill-group" id="cardFilterGroup">
             <button type="button" class="btn btn-primary btn-sm card-filter-btn" data-cat="all">全部</button>
+            <button type="button" class="btn btn-secondary btn-sm card-filter-btn" data-cat="toeic">🎯 多益 900+</button>
             <button type="button" class="btn btn-secondary btn-sm card-filter-btn" data-cat="semi">設備製程</button>
             <button type="button" class="btn btn-secondary btn-sm card-filter-btn" data-cat="rca">異常排查 RCA</button>
             <button type="button" class="btn btn-secondary btn-sm card-filter-btn" data-cat="concall">Con-call 攻防</button>

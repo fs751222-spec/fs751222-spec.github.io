@@ -6,6 +6,12 @@ const STATE_KEY = 'semicoach_app_state_v1';
 const API_KEY_STORAGE = 'semicoach_gemini_api_key';
 
 const BUILTIN_CARDS = [
+  { id: 't1', cat: 'toeic', term: 'postpone ↔ push back / put off / reschedule', zh: '【多益 900 同義替換】延後會議或維修排程（Part 3 & Part 7 必考替換組）', ex: 'Due to a delayed shipment of spare parts, we had to push back the scheduled inspection until Friday.' },
+  { id: 't2', cat: 'toeic', term: 'malfunction ↔ out of order / defective', zh: '【多益 900 同義替換】設備故障異常（聽力講 out of order，選項常換成 malfunctioning）', ex: 'Please submit a maintenance request immediately if any assembly equipment begins to malfunction.' },
+  { id: 't3', cat: 'toeic', term: 'mandatory ↔ compulsory / required', zh: '【多益 900 同義替換】強制性的規範（如潔淨室安全訓練或防護衣規定）', ex: 'Attending the annual safety briefing is mandatory for all technicians entering the facility.' },
+  { id: 't4', cat: 'toeic', term: 'tentative ↔ subject to change / provisional', zh: '【多益 900 同義替換】暫定的（排程尚未最終拍板，Part 7 信件常考陷阱）', ex: 'Attached is the tentative itinerary for the headquarters audit; final times remain subject to change.' },
+  { id: 't5', cat: 'toeic', term: 'reimburse ↔ compensate / cover expenses', zh: '【多益 900 同義替換】核銷報帳（外商出差支援機台差旅費必備字）', ex: 'Keep all original receipts so the accounting department can reimburse your travel expenses.' },
+  { id: 't6', cat: 'toeic', term: 'complimentary ↔ free of charge / at no cost', zh: '【多益 900 同義替換】免費附贈的（保固期免費檢測或研討會福利高頻詞）', ex: 'The vendor offered a complimentary diagnostic check as part of our extended warranty agreement.' },
   { id: 'b1', cat: 'semi', term: 'Unscheduled Downtime (UDT) vs. PM', zh: '非預期當機 vs. 預防性保養（外商設備最核心 KPI）', ex: 'Our primary goal this quarter is cutting unscheduled downtime after wet-clean PMs.' },
   { id: 'b2', cat: 'semi', term: 'MTBF / MTTR', zh: '平均故障間隔（可靠度）／平均修復時間（FSE 核心戰力指標）', ex: 'Using the pre-check SOP reduced our average MTTR by 30 minutes.' },
   { id: 'b3', cat: 'semi', term: 'Throughput (WPH - Wafers Per Hour)', zh: '每小時晶圓產出片數（客戶產線最敏感的效能數據）', ex: 'This recipe widens the process window while keeping throughput steady at 85 WPH.' },
@@ -25,30 +31,62 @@ const BUILTIN_CARDS = [
 ];
 
 const DEFAULT_ARTICLE = {
-  topicBadge: '內建精選範例（免 Key 可直接閱讀與朗讀）',
-  title: 'Why Post-PM Chamber Seasoning Makes or Breaks Fab Yield',
-  body: `When a Field Service Engineer opens a plasma etch or CVD chamber for preventive maintenance (PM), exposing internal surfaces to ambient air alters the chamber wall chemistry. Moisture adsorbs onto aluminum or quartz parts, and bare component surfaces behave very differently from conditioned production walls.\n\nIf production wafers enter the chamber immediately after pump-down, plasma radicals react unpredictably with clean walls, causing etch rate drift, film non-uniformity, and severe particle excursions. To stabilize the process window, engineers run "chamber seasoning"—processing dummy wafers to coat interior walls with a uniform passivation layer.\n\nDuring high-pressure recovery calls, fab customers often ask whether seasoning time can be shortened to boost tool availability. A seasoned vendor engineer knows how to push back respectfully with data: cutting baseline conditioning rarely saves time if an out-of-spec lot forces another unscheduled chamber clean.`,
-  takeawayZh: '💡 非本科工程重點：機台開腔保養（PM）接觸大氣後，腔壁會吸附水氣且表面化學狀態改變。必須先跑「暖腔／預鍍膜（Seasoning）」用控片（Dummy Wafers）讓腔壁穩定，否則直接投產極易造成蝕刻率飄移或微粒超標（Particle Excursion）。',
+  topicBadge: '內建多益＋設備雙棲範例（免 Key 可直接刷題與朗讀）',
+  title: 'Subject: Urgent Rescheduling of Line 3 Vacuum Pump Inspection',
+  body: `Dear Facility Engineering Team,\n\nPlease be advised that the quarterly preventive maintenance for the Line 3 turbomolecular vacuum system, originally slated for Tuesday, March 10, has been postponed to Thursday, March 12 at 08:00 AM. Our supplier notified us this morning that the replacement sealing kit is still in transit due to customs clearance delays.\n\nIn the meantime, technicians monitoring Line 3 must log foreline pressure readings every two hours. Should the pressure exceed 15 millitorr, please place the affected production batch on hold immediately rather than attempting manual calibration.\n\nThank you for your cooperation,\nMarcus Vance, Senior Equipment Supervisor`,
+  takeawayZh: '💡 850 → 900+ 奪金解析：這封信同時涵蓋「新制多益 Part 7 科技製造業通知信」與「外商設備保養語境」。注意三大高分同義替換：slated for = scheduled for（原定於）、postponed = pushed back（延後）、in transit = on the way（運送途中）。',
+  quizzes: [
+    {
+      q: '1. Why was the maintenance schedule changed?',
+      options: [
+        '(A) A technician requested personal leave.',
+        '(B) Essential replacement components have not arrived yet.',
+        '(C) Line 3 already passed its annual inspection.',
+        '(D) The foreline pressure sensor was permanently damaged.'
+      ],
+      answerIdx: 1,
+      expZh: '同義替換考點：內文 "the replacement sealing kit is still in transit" 對應選項 (B) 替換零件尚未送達。'
+    },
+    {
+      q: '2. Even though the new calibration tool is _______ efficient, technicians must still follow safety interlock steps.',
+      options: [
+        '(A) remark',
+        '(B) remarkable',
+        '(C) remarkably',
+        '(D) remarked'
+      ],
+      answerIdx: 2,
+      expZh: 'Part 5 秒殺題：空格修飾後方形容詞 efficient，不需看完整句即可在 5 秒內秒選副詞 (C) remarkably！'
+    }
+  ],
   terms: [
-    { term: 'Pump-down', zh: '開腔保養後關腔抽真空至基準壓力的過程', ex: 'Pump-down took 40 minutes longer than usual, pointing to a minor O-ring leak.' },
-    { term: 'Dummy Wafer', zh: '用於測試、暖腔或填充爐管的非產品控片／擋片', ex: 'We ran 15 dummy wafers to season the chamber walls before releasing the tool to production.' },
-    { term: 'Etch Rate Drift', zh: '蝕刻速率隨時間逐漸偏移基準值的現象', ex: 'Wall temperature instability was the root cause behind the chamber-to-chamber etch rate drift.' }
+    { term: 'slated for (= scheduled for)', zh: '【多益高頻】原定於、排定於某時間', ex: 'The software upgrade is slated for next Monday morning.' },
+    { term: 'in transit', zh: '【多益高頻】貨物／零件正在運輸途中', ex: 'Two spare RF generators are currently in transit from our Singapore warehouse.' },
+    { term: 'place [something] on hold', zh: '【多益＆產線雙棲】將排程或生產批號暫停扣留', ex: 'We placed the lot on hold pending further defect inspection.' }
   ]
 };
 
 const PHASE_BANNERS = {
-  '1': '📌 M1–M6 重點：用英文補齊微影、蝕刻、薄膜與真空硬體常識；口說強制套用「結論 → 運作機制 → 產線影響」60 秒內講清楚。',
-  '2': '📌 M7–M12 重點：午休切換美／歐／印工程口音；晚間口說專攻異常回報四步曲（Symptom → Containment → Hypothesis → Next Step & ETA）。',
-  '3': '📌 M13–M18 重點：開啟「純聽力盲測」練耳力；對練跨國會議插話、確認含糊數字，以及用良率風險與 SOP 禮貌 Push Back。',
-  '4': '📌 M19–M24 重點：將你過去非半導體理工專案包裝成 6 個外商設備商最愛的英文 STAR 故事（系統化除錯、安全意識、抗壓合作）。'
+  '1': '📌 Stage 1 (M1–M4 語感復健)：喚醒你 2018 年 850 分的底子！白天練多益 Part 5 秒殺與商務信件掃讀，晚間跟讀複述防啞巴英文。',
+  '2': '📌 Stage 2 (M5–M9 奪金衝刺)：鎖定明年重考拿下 900+ 金色證書（效期兩年完美覆蓋轉職期）！專攻同義字替換、英澳口音意圖題與三篇閱讀配速。',
+  '3': '📌 Stage 3 (M10–M16 外商特化測驗)：金證到手後無縫切換！專攻 Versant / 領思「聽音即刻原句複誦」、HireVue 90秒限時錄影回答與半導體四大製程短文。',
+  '4': '📌 Stage 4 (M17–M24 轉職實戰收割)：攻克荷蘭／印度工程口音、Tool Down 四步回報、跨國會議 Push Back 與 6 個非本科轉職 STAR 英文故事。'
 };
 
-const STANDARD_SLOTS = [
-  { id: 's1', mins: 8, badge: '空檔 1｜8m', title: '白天無聲精讀：半導體設備與製程短文', desc: '點右側按鈕生成今日 180 字外商技術短文，同步建立設備常識與動詞搭配。', jumpView: 'reader', jumpLabel: '去 AI 精讀' },
-  { id: 's2', mins: 10, badge: '空檔 2｜10m', title: '午休多國口音聽力：歐／印／美工程語感', desc: '用朗讀功能切換印度／英國／美國口音聽短文，或點開 ASML / Asianometry 影片默唸跟讀。', jumpView: 'reader', jumpLabel: '開朗讀／片單' },
-  { id: 's3', mins: 3, badge: '空檔 3｜3m', title: '下午茶水間：零摩擦掃描字卡與昨晚 3 重點', desc: '免手抄筆記，花 3 分鐘滑過昨晚 AI 自動幫你改寫的 3 句外商英文與術語卡。', jumpView: 'cards', jumpLabel: '看字卡複盤' },
-  { id: 's4', mins: 15, badge: '空檔 4｜15m', title: '睡前私密時段：AI 外商主管語音實戰對練', desc: '進入 AI 口說室直接按錄音開口講 12 分鐘，結束按一下自動抓 3 重點存入字卡庫！', jumpView: 'voice', jumpLabel: '進口說室' }
-];
+const SLOTS_BY_PHASE = {
+  toeic: [
+    { id: 's1', mins: 8, badge: '空檔 1｜8m', title: '白天刷題：新制多益 Part 5 秒殺＋Part 7 雙篇精讀', desc: '去「AI 精讀」生成今日多益高分陷阱題組，找回不逐字翻譯的掃描速度。', jumpView: 'reader', jumpLabel: '刷多益題組' },
+    { id: 's2', mins: 10, badge: '空檔 2｜10m', title: '午休聽力：英／澳／美多益口音 1.15x 意圖特訓', desc: '切換英國／澳洲口音朗讀信件，或點開下方新制多益 Part 3/4 聽力題組抓轉折詞。', jumpView: 'reader', jumpLabel: '練多國口音' },
+    { id: 's3', mins: 3, badge: '空檔 3｜3m', title: '下午茶水間：刷「多益 900+ 同義替換」字卡', desc: '850 衝 900+ 的關鍵就是同義改寫！花 3 分鐘掃描高頻替換字與昨晚改寫紀錄。', jumpView: 'cards', jumpLabel: '看多益字卡' },
+    { id: 's4', mins: 15, badge: '空檔 4｜15m', title: '睡前喚醒：多益情境跟讀＆口頭摘要（防啞巴英文）', desc: '進口說室做 12 分鐘聽音跟讀與商務異常摘要，為下一階段外商口說測驗提前熱身！', jumpView: 'voice', jumpLabel: '進口說室' }
+  ],
+  vendor: [
+    { id: 's1', mins: 8, badge: '空檔 1｜8m', title: '白天無聲精讀：外商英檢克漏字＆半導體製程短文', desc: '用 900+ 的閱讀速度快速吸收微影、蝕刻、薄膜、高真空常識與領思商務題。', jumpView: 'reader', jumpLabel: '去 AI 精讀' },
+    { id: 's2', mins: 10, badge: '空檔 2｜10m', title: '午休多國工程口音：荷蘭／印度／美商會議語感', desc: '切換印度／歐洲口音聽短文，或看 ASML / NPTEL 影片適應非母語工程口音。', jumpView: 'reader', jumpLabel: '開朗讀／片單' },
+    { id: 's3', mins: 3, badge: '空檔 3｜3m', title: '下午茶水間：掃描設備製程／RCA／會議攻防字卡', desc: '花 3 分鐘複習昨晚 AI 從對練中幫你抓出的外商升級句型與設備術語。', jumpView: 'cards', jumpLabel: '看字卡複盤' },
+    { id: 's4', mins: 15, badge: '空檔 4｜15m', title: '睡前實戰：Versant 聽音複誦／HireVue 90s／主管對練', desc: '開啟「純聽力盲測」練 Versant 原句複誦、HireVue 限時錄音或外商 STAR 面試！', jumpView: 'voice', jumpLabel: '進測驗口說室' }
+  ]
+};
 
 const FALLBACK_SLOTS = [
   { id: 'fb1', mins: 5, badge: '加班保底｜5m', title: '⚡ 低電量不斷鏈：2 分鐘隨口講＋AI 自動改寫', desc: '再累也不中斷習慣！進 AI 口說室選「5 分鐘加班保底」，隨口講 2 分鐘今天學到或做的一件事即收工。', jumpView: 'voice', jumpLabel: '5m 口說保底' }
@@ -376,7 +414,8 @@ function renderTodayView() {
   const lbBtn = document.getElementById('lowBatteryBtn');
   lbBtn.textContent = state.lowBattery ? '切回標準 35m 課表' : '⚡ 加班 5m 保底';
 
-  const slots = state.lowBattery ? FALLBACK_SLOTS : STANDARD_SLOTS;
+  const stageSlotGroup = (state.phase === '1' || state.phase === '2') ? SLOTS_BY_PHASE.toeic : SLOTS_BY_PHASE.vendor;
+  const slots = state.lowBattery ? FALLBACK_SLOTS : stageSlotGroup;
   const listEl = document.getElementById('dailySlotsList');
   listEl.innerHTML = slots.map(s => {
     const done = !!state.doneSlots[s.id];
@@ -470,18 +509,21 @@ function buildRoleplaySystemPrompt() {
   const persona = document.getElementById('roleplayPersonaSelect').value;
 
   const stageDirectives = {
+    toeic_warmup: `Scenario: TOEIC 900+ Listening & Speaking Revival on "${topic}". The user scored 850 in 2018 and is waking up rusty English. Speak a realistic 2-3 sentence TOEIC workplace/manufacturing announcement or voicemail, then ask 1 question testing implied meaning or ask the user to summarize the schedule/action change in their own words.`,
+    versant: `Scenario: Foreign-vendor online English test (Versant / Cambridge Linguaskill "Sentence Repeat & Short Question") on "${topic}". In each turn of "managerReply", say ONLY ONE natural 13-to-18-word business/engineering sentence for the user to repeat verbatim (do NOT add extra chatter so TTS reads cleanly!). On the next turn, check the user's transcript: put exact word accuracy & missed prepositions/endings in "coachTip" (in Traditional Chinese), and output the next new sentence in "managerReply".`,
+    hirevue: `Scenario: Foreign semiconductor equipment vendor (ASML / Applied Materials / Lam Research) HireVue One-Way Timed Video Interview on "${topic}". Give 1 realistic HireVue prompt at a time (behavioral or technical troubleshooting). After the user responds, score their 90-second structure (STAR / PREP clarity, conciseness, impact) in "coachTip" (Traditional Chinese + 1 upgraded power sentence), then ask 1 sharp follow-up or the next HireVue question in "managerReply".`,
     p1: `Scenario: 60-second structured semiconductor technical explanation on "${topic}". Push the user to explain clearly using [Conclusion -> Engineering Mechanism -> Fab Impact] and ask 1 realistic what-if follow-up question.`,
     p2: `Scenario: Urgent Tool Down / Excursion escalation call on "${topic}". Push the user to report systematically: [Symptom & Lot Impact -> Containment & What Was Ruled Out -> Root Cause Hypothesis -> Next Action & ETA]. Challenge vague guesses.`,
     p3: `Scenario: High-pressure cross-border conference call on "${topic}". Push the user (e.g., demand skipping a conditioning/safety step or set a tight deadline) so they practice clarifying numbers, empathizing with urgency, and pushing back professionally with SOP/yield risk.`,
-    p4: `Scenario: Job interview at a global semiconductor equipment vendor (ASML / Applied Materials / Lam / KLA) for an FSE/CSE/PE role, focusing on "${topic}". The candidate has a non-semiconductor STEM background and TOEIC 800+ English. Probe STAR details (individual actions, root-cause verification, safety mindset).`,
+    p4: `Scenario: Job interview at a global semiconductor equipment vendor (ASML / Applied Materials / Lam / KLA) for an FSE/CSE/PE role, focusing on "${topic}". The candidate has a non-semiconductor STEM background and TOEIC 850+ foundation. Probe STAR details (individual actions, root-cause verification, safety mindset).`,
     fb: `Scenario: Friendly 5-minute overtime low-battery check-in. Ask the user to casually explain 1 concept they learned recently or 1 engineering task from today in 60 seconds, then encourage them warmly.`
   };
 
-  return `You are roleplaying as a ${persona} speaking with an engineer training for semiconductor FSE/CSE/PE/AE roles.\n` +
-    `${stageDirectives[stage] || stageDirectives.p1}\n` +
+  return `You are acting as a ${persona} training an engineer preparing for TOEIC 900+ and semiconductor FSE/CSE/PE/AE roles.\n` +
+    `${stageDirectives[stage] || stageDirectives.toeic_warmup}\n` +
     `IMPORTANT RULES:\n` +
-    `- Keep your spoken "managerReply" natural, realistic, and concise (2 to 4 sentences max) like a real phone/con-call so the user speaks more.\n` +
-    `- In "coachTip", provide 1 brief, practical coaching tip in Traditional Chinese with an upgraded English phrase ONLY if the user's previous turn was clunky or unstructured (otherwise set coachTip to "").`;
+    `- Keep your spoken "managerReply" natural, realistic, and concise (1 to 4 sentences max) so the user gets maximum practice.\n` +
+    `- In "coachTip", provide 1 brief, practical coaching tip in Traditional Chinese with an upgraded English phrase when helpful (otherwise set coachTip to "").`;
 }
 
 const TURN_JSON_SCHEMA = {
@@ -787,14 +829,45 @@ async function finishAndSummarizeSession() {
   }
 }
 
-/* -------------------- View 3: Daytime AI Semiconductor Reader -------------------- */
+/* -------------------- View 3: Daytime TOEIC 900+ & Semiconductor Reader -------------------- */
+
+let selectedQuizAnswers = {}; // { [qIdx]: chosenOptionIdx }
 
 function renderReaderView() {
   const art = state.currentArticle || DEFAULT_ARTICLE;
-  document.getElementById('articleTopicBadge').textContent = art.topicBadge || 'AI 客製外商短文';
+  document.getElementById('articleTopicBadge').textContent = art.topicBadge || 'AI 客製題組／短文';
   document.getElementById('articleTitle').textContent = art.title;
   document.getElementById('articleBody').textContent = art.body;
   document.getElementById('articleTakeaway').textContent = art.takeawayZh;
+
+  // Render Interactive Quizzes
+  const quizSection = document.getElementById('articleQuizSection');
+  const quizList = document.getElementById('articleQuizList');
+  const quizzes = Array.isArray(art.quizzes) && art.quizzes.length > 0 ? art.quizzes : (DEFAULT_ARTICLE.quizzes || []);
+
+  if (quizSection && quizList) {
+    quizSection.style.display = quizzes.length > 0 ? 'block' : 'none';
+    quizList.innerHTML = quizzes.map((qz, qIdx) => {
+      const picked = selectedQuizAnswers[qIdx];
+      const answered = typeof picked === 'number';
+      return `
+        <div class="quiz-card">
+          <div class="quiz-q">${escapeHtml(qz.q)}</div>
+          <div class="quiz-opts">
+            ${(qz.options || []).map((opt, oIdx) => {
+              let cls = 'quiz-opt';
+              if (answered) {
+                if (oIdx === qz.answerIdx) cls += ' correct';
+                else if (oIdx === picked) cls += ' wrong';
+              }
+              return `<button type="button" class="${cls}" data-qidx="${qIdx}" data-oidx="${oIdx}">${escapeHtml(opt)}</button>`;
+            }).join('')}
+          </div>
+          ${answered ? `<div class="quiz-exp">${picked === qz.answerIdx ? '✅ 答對了！' : '❌ 再看一眼解析：'} ${escapeHtml(qz.expZh || '')}</div>` : ''}
+        </div>
+      `;
+    }).join('');
+  }
 
   const termsEl = document.getElementById('articleTermsList');
   termsEl.innerHTML = (art.terms || []).map((t, idx) => `
@@ -813,14 +886,27 @@ async function generateDailyArticle() {
   const topic = document.getElementById('readerTopicSelect').value;
   const btn = document.getElementById('generateArticleBtn');
   btn.disabled = true;
-  btn.textContent = '✨ Gemini 撰寫外商短文中...';
+  btn.textContent = '✨ Gemini 出題與撰寫中...';
 
   const articleSchema = {
     type: 'OBJECT',
     properties: {
       title: { type: 'STRING' },
-      body: { type: 'STRING', description: '3 concise paragraphs (~180 words total) in authentic semiconductor vendor English suitable for mobile reading.' },
-      takeawayZh: { type: 'STRING', description: 'Traditional Chinese summary of the core semiconductor mechanism for a non-semi STEM engineer, starting with 💡.' },
+      body: { type: 'STRING', description: 'Reading passage, email pair, or contextual notes (~160-200 words) separated by \\n\\n.' },
+      takeawayZh: { type: 'STRING', description: 'Traditional Chinese key grammar/paraphrasing/engineering summary starting with 💡.' },
+      quizzes: {
+        type: 'ARRAY',
+        items: {
+          type: 'OBJECT',
+          properties: {
+            q: { type: 'STRING' },
+            options: { type: 'ARRAY', items: { type: 'STRING' } },
+            answerIdx: { type: 'INTEGER', description: '0-based index (0 to 3) of the correct option.' },
+            expZh: { type: 'STRING', description: 'Concise Traditional Chinese explanation highlighting the TOEIC trap or paraphrasing clue.' }
+          },
+          required: ['q', 'options', 'answerIdx', 'expZh']
+        }
+      },
       terms: {
         type: 'ARRAY',
         items: {
@@ -834,35 +920,49 @@ async function generateDailyArticle() {
         }
       }
     },
-    required: ['title', 'body', 'takeawayZh', 'terms']
+    required: ['title', 'body', 'takeawayZh', 'quizzes', 'terms']
   };
+
+  let promptInstruction = '';
+  let badgeLabel = '✨ Gemini 即時生成短文';
+
+  if (topic === 'TOEIC_P5') {
+    badgeLabel = '🎯 多益 900+ Part 5 秒殺特訓';
+    promptInstruction = `Create a high-scoring New TOEIC 900+ Gold Certificate drill set set in a tech manufacturing / equipment company context for an engineer who previously scored 850. In "body", write a short 100-word workplace memo providing context. In "quizzes", generate 3 authentic, challenging TOEIC Part 5 incomplete-sentence questions (testing part-of-speech speed solving, conjunctions vs prepositions like despite/although, or precise business collocations) with 4 options labeled (A)-(D), exact 0-3 answerIdx, and Traditional Chinese speed-solving explanations. Include 3 high-frequency TOEIC paraphrasing pairs in "terms".`;
+  } else if (topic === 'TOEIC_P7') {
+    badgeLabel = '🎯 多益 900+ Part 7 雙篇閱讀';
+    promptInstruction = `Create an authentic New TOEIC Part 7 Double-Passage set (e.g., Email 1: Factory equipment maintenance/order issue + Email 2: Vendor response with schedule/invoice update, ~190 words total in "body"). In "quizzes", create 2 high-difficulty TOEIC 900+ questions requiring cross-referencing between both texts and synonym paraphrasing, with 4 options (A)-(D) and Traditional Chinese explanations. Include 3 paraphrasing pairs in "terms".`;
+  } else if (topic === 'VENDOR_TEST') {
+    badgeLabel = '🧪 外商適性英檢（領思 Linguaskill 風格）';
+    promptInstruction = `Create a Cambridge Linguaskill / corporate English assessment reading & cloze passage (~170 words in "body") set in a global semiconductor vendor environment (project alignment, safety audit, or customer escalation). Include 2 nuanced multiple-choice questions testing tone, subtle collocations, and detail accuracy, plus 3 workplace expressions in "terms".`;
+  } else {
+    badgeLabel = '🔬 半導體外商技術精讀';
+    promptInstruction = `Write a crisp, high-value 180-word semiconductor engineering mini-article on "${topic}" written like an ASML / Applied Materials / Lam Research technical brief for an engineer with TOEIC 850+ foundation new to fabs. Include 3 short paragraphs, a Traditional Chinese engineering takeaway, 2 reading comprehension / troubleshooting check questions (4 options A-D), and 3 essential domain terms.`;
+  }
 
   try {
     const res = await callGemini({
-      contents: [{
-        role: 'user',
-        parts: [{
-          text: `Write a crisp, high-value 180-word semiconductor engineering mini-article on "${topic}" written like an ASML / Applied Materials / Lam Research technical brief for an engineer with TOEIC 800+ English and a STEM background new to fabs. Include 3 short paragraphs separated by \\n\\n, a Traditional Chinese engineering takeaway, and 3 essential domain terms.`
-        }]
-      }],
+      contents: [{ role: 'user', parts: [{ text: promptInstruction }] }],
       jsonSchema: articleSchema
     });
 
+    selectedQuizAnswers = {};
     state.currentArticle = {
-      topicBadge: '✨ Gemini 即時生成短文',
+      topicBadge: badgeLabel,
       title: res.title,
       body: res.body,
       takeawayZh: res.takeawayZh,
+      quizzes: (res.quizzes || []).slice(0, 3),
       terms: (res.terms || []).slice(0, 3)
     };
     saveState();
     renderReaderView();
-    showToast('今日半導體短文已生成！');
+    showToast('今日專屬題組與短文已生成！');
   } catch (err) {
     showToast(err.message);
   } finally {
     btn.disabled = false;
-    btn.textContent = '✨ 用 Gemini 生成今日短文';
+    btn.textContent = '✨ 用 Gemini 生成今日題組／短文';
   }
 }
 
@@ -889,7 +989,7 @@ function renderCardsView() {
     return true;
   });
 
-  const catNames = { semi: '設備製程', rca: '異常排查', concall: '會議攻防', ai: '✨ AI 新增' };
+  const catNames = { toeic: '🎯 多益 900+', semi: '設備製程', rca: '異常排查', concall: '會議攻防', ai: '✨ AI 新增' };
   const grid = document.getElementById('flashcardsGrid');
 
   if (filtered.length === 0) {
@@ -1038,8 +1138,19 @@ function bindEvents() {
 
   document.getElementById('phaseSelect').addEventListener('change', (e) => {
     state.phase = e.target.value;
-    const map = { '1': 'p1', '2': 'p2', '3': 'p3', '4': 'p4' };
-    document.getElementById('roleplayStageSelect').value = map[state.phase] || 'p1';
+    const voiceMap = { '1': 'toeic_warmup', '2': 'toeic_warmup', '3': 'versant', '4': 'p4' };
+    const readerMap = {
+      '1': 'TOEIC_P5',
+      '2': 'TOEIC_P7',
+      '3': 'VENDOR_TEST',
+      '4': 'Preventive Maintenance (PM), Chamber Seasoning & Particle Control'
+    };
+    document.getElementById('roleplayStageSelect').value = voiceMap[state.phase] || 'toeic_warmup';
+    document.getElementById('readerTopicSelect').value = readerMap[state.phase] || 'TOEIC_P5';
+    if (state.phase === '3') {
+      state.blindListen = true;
+      document.getElementById('blindListenToggle').checked = true;
+    }
     saveState();
     renderTodayView();
   });
@@ -1142,6 +1253,15 @@ function bindEvents() {
   });
   document.getElementById('stopSpeechBtn').addEventListener('click', () => {
     if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+  });
+
+  document.getElementById('articleQuizList').addEventListener('click', (e) => {
+    const optBtn = e.target.closest('.quiz-opt');
+    if (!optBtn) return;
+    const qIdx = Number(optBtn.dataset.qidx);
+    const oIdx = Number(optBtn.dataset.oidx);
+    selectedQuizAnswers[qIdx] = oIdx;
+    renderReaderView();
   });
 
   document.getElementById('articleTermsList').addEventListener('click', (e) => {
