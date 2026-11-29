@@ -3,10 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>SemiCoach｜半導體外商英文隨身訓練系統</title>
-  <meta name="description" content="專為兩年轉職半導體與外商設備工程師（FSE/CSE/PE/AE）設計的手機零碎時間英文訓練 Web App，支援串接 Gemini API 語音對練與自動字卡整理。" />
+  <title>SemiCoach｜多益奪金＆半導體外商英文隨身練</title>
+  <meta name="description" content="參考商用語言學習 App 打造的零摩擦單手訓練系統：分階段攻克多益 900+ 金色證書、外商 Versant / HireVue 測驗與半導體工程師跨國會議。" />
 
-  <!-- PWA & iOS / Android Home Screen Support -->
+  <!-- PWA & iOS / Android Home Screen -->
   <meta name="theme-color" content="#0c4a6e" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -18,395 +18,245 @@
   <!-- Typography -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&family=JetBrains+Mono:wght@500;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet" />
 
   <link rel="stylesheet" href="./index.css" />
 </head>
 <body>
 
-  <!-- Sticky Top App Bar -->
+  <!-- Minimal Commercial Top Bar -->
   <header class="topbar">
     <div class="topbar-inner">
-      <div class="brand-group">
-        <img src="./assets/icon-192.png" alt="SemiCoach App 圖示" class="brand-icon" />
-        <div class="brand-titles">
-          <h1>SemiCoach</h1>
-          <span class="brand-subtitle">半導體外商英文隨身練</span>
-        </div>
-      </div>
+      <button id="openStageSheetBtn" type="button" class="stage-pill-btn" aria-label="切換學習階段">
+        <span>🎯 <span id="stagePillText">Stage 1 · 多益復健</span></span>
+        <small style="opacity:0.65;">▾</small>
+      </button>
 
-      <div class="topbar-actions">
-        <button id="openSettingsBtn" type="button" class="api-pill missing" aria-label="設定 Gemini API Key">
-          <span class="status-dot"></span>
-          <span id="apiStatusText">設定 API Key</span>
-        </button>
-        <button id="themeToggleBtn" type="button" class="icon-btn" title="切換深淺色主題" aria-label="切換深淺色主題">
-          🌓
-        </button>
+      <div class="topbar-right">
+        <button id="missingKeyPill" type="button" class="key-setup-pill">🔑 連結 AI</button>
+        <div class="streak-chip" title="累積完成天數">
+          <span>🔥</span>
+          <span id="streakCount">0</span>
+        </div>
+        <button id="openSettingsBtn" type="button" class="icon-circle-btn" aria-label="開啟設定">⚙️</button>
       </div>
     </div>
   </header>
 
-  <!-- Navigation Bar (Bottom Thumb Bar on Phone, Top Strip on Desktop) -->
-  <nav class="app-nav" aria-label="主功能導覽">
-    <button id="navTodayBtn" type="button" class="nav-tab active" data-view="today">
-      <span class="nav-icon">⏱️</span>
-      <span>今日課表</span>
+  <!-- 3-Tab Bottom Navigation -->
+  <nav class="bottom-nav" aria-label="主導覽列">
+    <button id="tabTodayBtn" type="button" class="nav-item active" data-tab="today">
+      <span class="nav-ico">🏠</span>
+      <span>今日訓練</span>
     </button>
-    <button id="navVoiceBtn" type="button" class="nav-tab" data-view="voice">
-      <span class="nav-icon">🎙️</span>
-      <span>AI 口說室</span>
+    <button id="tabPracticeBtn" type="button" class="nav-item" data-tab="practice">
+      <span class="nav-ico">🎯</span>
+      <span>自選實戰</span>
     </button>
-    <button id="navReaderBtn" type="button" class="nav-tab" data-view="reader">
-      <span class="nav-icon">📖</span>
-      <span>AI 精讀</span>
-    </button>
-    <button id="navCardsBtn" type="button" class="nav-tab" data-view="cards">
-      <span class="nav-icon">🗂️</span>
-      <span>字卡與複盤</span>
+    <button id="tabReviewBtn" type="button" class="nav-item" data-tab="review">
+      <span class="nav-ico">🗂️</span>
+      <span>字卡複習</span>
     </button>
   </nav>
 
-  <!-- Main Workspace -->
-  <main class="main-container">
+  <!-- Main Screens -->
+  <main class="app-main">
 
     <!-- ================================================================
-         VIEW 1: TODAY'S 35-MIN ROUTINE & FOCUS TIMER
+         TAB 1: TODAY'S GUIDED PATH (Speak / Duolingo Zero-Decision Flow)
          ================================================================ -->
-    <section id="view-today" class="view-section active" aria-labelledby="todayHeading">
-      <div class="card">
-        <div class="status-strip">
-          <div class="streak-box">
-            <div>
-              <div class="field-label" style="margin-bottom:0">累積打卡</div>
-              <div class="streak-num"><span id="streakCount">0</span> 天</div>
-            </div>
-            <button id="checkInTodayBtn" type="button" class="btn btn-primary btn-sm">完成今日打卡</button>
-          </div>
-
-          <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
-            <select id="phaseSelect" class="select" style="width:auto; max-width:100%; font-size:0.8rem; padding:6px 10px;" aria-label="選擇訓練階段">
-              <option value="1">Stage 1 (M1–M4)｜語感復健 × 多益熱身</option>
-              <option value="2">Stage 2 (M5–M9)｜衝刺多益 900+ 金證</option>
-              <option value="3">Stage 3 (M10–M16)｜外商測驗 × 半導體製程</option>
-              <option value="4">Stage 4 (M17–M24)｜跨國會議 × 外商面試</option>
-            </select>
-            <button id="lowBatteryBtn" type="button" class="btn btn-amber btn-sm">⚡ 加班 5m 保底</button>
-          </div>
+    <section id="view-today" class="tab-view active" aria-labelledby="greetingTitle">
+      <div class="greeting-row">
+        <div>
+          <h1 id="greetingTitle" class="greeting-title">今日訓練</h1>
+          <p id="greetingSub" class="greeting-sub">每日自動輪替不撞題 · 完成任一單元自動打卡</p>
         </div>
-
-        <p id="phaseFocusBanner" class="card-desc" style="margin-top:10px; padding-top:10px; border-top:1px solid var(--border-subtle);"></p>
+        <button id="lowBatteryToggleBtn" type="button" class="saver-pill">⚡ 5m 保底</button>
       </div>
 
-      <!-- Built-in Countdown Timer -->
-      <div class="card">
-        <div class="timer-row">
-          <div>
-            <span id="timerTaskName" class="field-label">目前計時：睡前 AI 語音實戰（15 分鐘）</span>
-            <div id="timerDisplay" class="timer-digits">15:00</div>
-          </div>
-          <div style="display:flex; gap:8px;">
-            <button id="timerStartPauseBtn" type="button" class="btn btn-primary">開始計時</button>
-            <button id="timerResetBtn" type="button" class="btn btn-secondary">重設</button>
-          </div>
+      <!-- Primary Next-Up Hero Card -->
+      <div class="hero-card">
+        <div class="hero-top">
+          <span id="heroStepBadge" class="tag">今日首選任務</span>
+          <span id="heroDurationLabel" style="font-size:0.78rem; font-weight:700; color:var(--text-muted);">6 分鐘</span>
         </div>
-        <div class="progress-track">
-          <div id="timerProgressFill" class="progress-fill"></div>
+        <div>
+          <h2 id="heroMissionTitle" class="hero-title">載入今日專屬任務...</h2>
+          <p id="heroMissionDesc" class="hero-desc"></p>
         </div>
-        <div class="preset-chips">
-          <button type="button" class="btn btn-secondary btn-sm timer-preset" data-mins="2" data-label="HireVue 限時口說模擬（2m）">2m HireVue</button>
-          <button type="button" class="btn btn-secondary btn-sm timer-preset" data-mins="3" data-label="下午重點掃描（3m）">3m 掃描</button>
-          <button type="button" class="btn btn-secondary btn-sm timer-preset" data-mins="5" data-label="加班低電量保底（5m）">5m 保底</button>
-          <button type="button" class="btn btn-secondary btn-sm timer-preset" data-mins="8" data-label="白天多益刷題／技術精讀（8m）">8m 刷題精讀</button>
-          <button type="button" class="btn btn-secondary btn-sm timer-preset" data-mins="15" data-label="睡前 AI 語音對練（15m）">15m 口說</button>
-        </div>
+        <button id="heroStartBtn" type="button" class="btn btn-primary btn-block">▶ 立即開始練習</button>
+        <button id="heroShuffleBtn" type="button" class="shuffle-link">🎲 換一個今日主題</button>
       </div>
 
-      <h2 id="todayHeading" class="card-title" style="padding-left:4px;">今日零碎時段任務清單</h2>
-      <div id="dailySlotsList" class="slot-list"></div>
+      <div class="section-label">今日三段零碎路徑</div>
+      <div id="dailyPathList" class="path-list"></div>
     </section>
 
     <!-- ================================================================
-         VIEW 2: GEMINI AI LIVE VOICE & VENDOR ASSESSMENT ROOM
+         TAB 2: VISUAL SCENARIO LIBRARY (Zero Dropdown Walls)
          ================================================================ -->
-    <section id="view-voice" class="view-section" aria-labelledby="voiceHeading">
-      <div class="card">
-        <div class="card-header">
-          <div>
-            <h2 id="voiceHeading" class="card-title">AI 口說＆外商特化測驗室</h2>
-            <p class="card-desc">支援多益聽說復健、Versant 聽音即刻複誦、HireVue 90秒限時錄音與外商主管角色扮演。</p>
-          </div>
-          <label style="display:flex; align-items:center; gap:5px; font-size:0.76rem; color:var(--text-secondary); cursor:pointer; flex-shrink:0;">
-            <input id="blindListenToggle" type="checkbox" style="accent-color:var(--brand-primary);" />
-            純聽力盲測
-          </label>
-        </div>
-
-        <div class="form-grid form-grid-3" style="margin-bottom:10px;">
-          <div>
-            <label for="roleplayStageSelect" class="field-label">訓練／測驗模式</label>
-            <select id="roleplayStageSelect" class="select">
-              <option value="toeic_warmup">🏆 Stage 1–2｜多益跟讀＆信件口頭摘要</option>
-              <option value="versant">🧪 Stage 3｜Versant/領思「聽音原句複誦」</option>
-              <option value="hirevue">🎥 Stage 3｜HireVue 單向視訊 90s 計時考</option>
-              <option value="p1">🔬 Stage 3｜半導體原理 60s 結構快講</option>
-              <option value="p2">🚨 Stage 3–4｜Tool Down 異常排查回報</option>
-              <option value="p3">🌍 Stage 4｜跨國會議攻防 Push Back</option>
-              <option value="p4">🎯 Stage 4｜非本科理工 STAR 模擬面試</option>
-              <option value="fb">⚡ 5 分鐘加班低電量隨口練</option>
-            </select>
-          </div>
-          <div>
-            <label for="roleplayTopicSelect" class="field-label">情境／技術主題</label>
-            <select id="roleplayTopicSelect" class="select">
-              <option value="Factory Equipment Procurement, Warranty & Maintenance Schedule (TOEIC Business)">多益科技製造：設備採購、保固與維修排程</option>
-              <option value="EUV / DUV Lithography & Wafer Alignment">EUV / DUV 微影與晶圓對準</option>
-              <option value="Plasma Etch Chamber & RF Match Alarm">電漿蝕刻與 RF 匹配異常</option>
-              <option value="CVD / ALD Thin Film Uniformity">CVD / ALD 薄膜沉積均勻度</option>
-              <option value="High-Vacuum Pump-Down & Leak Check">高真空抽氣超時與測漏</option>
-              <option value="Particle Excursion after Wet-Clean PM">開腔保養後微粒超標排查</option>
-              <option value="My Non-Semiconductor STEM Problem-Solving Experience">個人非半導體理工除錯經驗</option>
-            </select>
-          </div>
-          <div>
-            <label for="roleplayPersonaSelect" class="field-label">考官／對象風格</label>
-            <select id="roleplayPersonaSelect" class="select">
-              <option value="clear international English examiner & encouraging coach">標準國際考官（清晰引導・精準評分）</option>
-              <option value="direct Dutch/European equipment manager (concise, strict on safety & SOP)">荷蘭／歐洲主管（重 SOP・直接）</option>
-              <option value="fast-paced US HQ senior engineer (data-driven, probes root cause)">美商總部資深研發（重數據追根因）</option>
-              <option value="urgent Fab customer Process Engineer pushing for immediate recovery">晶圓廠急迫客戶 PE（高壓催復機）</option>
-            </select>
-          </div>
-        </div>
-
-        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
-          <button id="startRoleplayBtn" type="button" class="btn btn-soft btn-sm">▶ 讓考官／主管先出題</button>
-          <button id="finishAndSummarizeBtn" type="button" class="btn btn-amber btn-sm">✨ 結束並自動抓 3 重點存字卡</button>
-          <button id="clearChatBtn" type="button" class="btn btn-secondary btn-sm">清空對話</button>
-        </div>
-
-        <!-- Conversation Log -->
-        <div id="chatLog" class="chat-log" aria-live="polite"></div>
-
-        <!-- Voice & Text Input Controls -->
-        <div class="voice-controls">
-          <div class="mic-bar">
-            <button id="recordAudioBtn" type="button" class="btn btn-primary btn-record">
-              🎙️ 點一下錄音直傳 Gemini
-            </button>
-            <button id="speechToTextBtn" type="button" class="btn btn-secondary">
-              🗣️ 語音轉文字輸入
-            </button>
-          </div>
-
-          <div class="text-send-row">
-            <input id="chatTextInput" type="text" class="input" placeholder="也可直接打字或用手機鍵盤麥克風聽寫英文..." />
-            <button id="sendTextBtn" type="button" class="btn btn-primary" style="flex-shrink:0;">送出</button>
-          </div>
-        </div>
+    <section id="view-practice" class="tab-view" aria-label="自選實戰情境庫">
+      <div>
+        <h2 class="greeting-title" style="font-size:1.15rem;">自選實戰情境</h2>
+        <p class="greeting-sub">點選任一情境卡直接進入全螢幕練習，免設定複雜選單</p>
       </div>
+
+      <div id="practiceFilterChips" class="chip-scroll">
+        <button type="button" class="filter-chip active" data-pcat="all">全部推薦</button>
+        <button type="button" class="filter-chip" data-pcat="toeic">🎯 多益 900+</button>
+        <button type="button" class="filter-chip" data-pcat="exam">🧪 Versant / HireVue</button>
+        <button type="button" class="filter-chip" data-pcat="semi">🔬 半導體製程</button>
+        <button type="button" class="filter-chip" data-pcat="work">🚨 異常與會議</button>
+        <button type="button" class="filter-chip" data-pcat="media">🎧 多國口音片單</button>
+      </div>
+
+      <div id="scenarioGrid" class="scenario-grid"></div>
     </section>
 
     <!-- ================================================================
-         VIEW 3: DAYTIME 8-MIN TOEIC 900+ DRILL & SEMICONDUCTOR READER
+         TAB 3: FLASHCARD SPRINT & AI UPGRADE NOTEBOOK
          ================================================================ -->
-    <section id="view-reader" class="view-section" aria-labelledby="readerHeading">
-      <div class="card">
-        <div class="card-header">
-          <div>
-            <h2 id="readerHeading" class="card-title">白天 8 分鐘：多益 900+ 刷題＆外商精讀</h2>
-            <p class="card-desc">前半年專攻新制多益高分陷阱與同義替換；考完多益無縫切換外商英檢與半導體設備短文。</p>
-          </div>
+    <section id="view-review" class="tab-view" aria-label="字卡複習與口說升級本">
+      <div class="hero-card" style="padding:18px;">
+        <div class="hero-top">
+          <span class="tag">Quizlet 翻卡記憶</span>
+          <span id="deckStatsLabel" style="font-size:0.78rem; font-weight:700; color:var(--text-muted);">待複習 0 張</span>
         </div>
-
-        <div class="form-grid form-grid-2" style="margin-bottom:10px;">
-          <div>
-            <label for="readerTopicSelect" class="field-label">選擇今日刷題／精讀模組</label>
-            <select id="readerTopicSelect" class="select">
-              <option value="TOEIC_P5">🎯 【多益奪金】Part 5 秒殺詞性／連接詞與商務高頻陷阱</option>
-              <option value="TOEIC_P7">🎯 【多益奪金】Part 7 科技廠設備報修與採購雙篇閱讀</option>
-              <option value="VENDOR_TEST">🧪 【外商英檢】Linguaskill 領思／商務情境克漏字與細節題</option>
-              <option value="How EUV & DUV Lithography Scanners Expose Wafers">🔬 微影系統：EUV / DUV 曝光與對準原理</option>
-              <option value="Plasma Etching Basics: Anisotropic Etch, RF Power & Selectivity">🔬 電漿蝕刻：RF 功率、選擇比與腔體機制</option>
-              <option value="CVD vs PVD vs ALD Thin Film Deposition in Fabs">🔬 薄膜製程：CVD / PVD / ALD 差異與應用</option>
-              <option value="Vacuum Subsystems, Turbomolecular Pumps & Helium Leak Checks">🔬 機台硬體：高真空泵浦與氦氣測漏</option>
-              <option value="Preventive Maintenance (PM), Chamber Seasoning & Particle Control">🔬 FSE 日常：預防保養、暖腔與微粒控制</option>
-            </select>
-          </div>
-          <div style="display:flex; align-items:flex-end; gap:8px;">
-            <button id="generateArticleBtn" type="button" class="btn btn-primary btn-block">✨ 用 Gemini 生成今日題組／短文</button>
-          </div>
+        <div>
+          <h2 class="hero-title" style="font-size:1.05rem;">3 分鐘零碎快刷字卡</h2>
+          <p class="hero-desc">優先抽取你尚未熟記的多益同義替換、半導體術語與 AI 新增字卡。</p>
         </div>
-
-        <div id="articleContainer" class="card" style="background:var(--bg-elevated); box-shadow:none;">
-          <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; margin-bottom:10px;">
-            <span id="articleTopicBadge" class="badge">精選內建範例（免 Key 可讀）</span>
-            <div style="display:flex; gap:6px;">
-              <button id="readArticleAloudBtn" type="button" class="btn btn-soft btn-sm">🔊 語音朗讀整篇</button>
-              <button id="stopSpeechBtn" type="button" class="btn btn-secondary btn-sm">⏹ 停止</button>
-            </div>
-          </div>
-
-          <h3 id="articleTitle" class="card-title" style="font-size:1.05rem; margin-bottom:8px;"></h3>
-          <div id="articleBody" class="article-body"></div>
-
-          <div id="articleTakeaway" class="helper-box" style="margin-top:12px;"></div>
-
-          <!-- Interactive 2-Question TOEIC / Reading Comprehension Check -->
-          <div id="articleQuizSection" style="margin-top:14px;">
-            <h4 class="field-label">📝 即時實戰測驗（點擊選項立即批改解析）</h4>
-            <div id="articleQuizList" style="display:flex; flex-direction:column; gap:10px;"></div>
-          </div>
-
-          <h4 class="field-label" style="margin-top:14px;">本篇必學同義替換／專業術語（一鍵存入字卡庫）</h4>
-          <div id="articleTermsList" class="term-list"></div>
-        </div>
+        <button id="startFlipDeckBtn" type="button" class="btn btn-primary btn-block">⚡ 開始 10 張翻卡快刷</button>
       </div>
 
-      <!-- Curated External Accent Channels -->
-      <div class="card">
-        <h3 class="card-title" style="margin-bottom:8px;">午休 10 分鐘：多益四國口音＆外商工程師片單</h3>
-        <div class="form-grid form-grid-2">
-          <a href="https://www.youtube.com/results?search_query=TOEIC+Part+3+Part+4+British+Australian+accent+practice" target="_blank" rel="noopener" class="term-row" style="text-decoration:none; color:inherit;">
-            <div>
-              <strong style="font-size:0.86rem; color:var(--brand-primary);">新制多益 英／澳／美口音聽力題組 ↗</strong>
-              <p class="slot-desc">Stage 1–2 必刷：喚醒 Part 3 三人對話與意圖題敏銳度</p>
-            </div>
-          </a>
-          <a href="https://www.asml.com/en/news/stories" target="_blank" rel="noopener" class="term-row" style="text-decoration:none; color:inherit;">
-            <div>
-              <strong style="font-size:0.86rem; color:var(--brand-primary);">ASML Stories 官方專欄 ↗</strong>
-              <p class="slot-desc">Stage 3–4 必讀：最道地的歐洲外商設備工程師文章</p>
-            </div>
-          </a>
-          <a href="https://www.youtube.com/@Asianometry" target="_blank" rel="noopener" class="term-row" style="text-decoration:none; color:inherit;">
-            <div>
-              <strong style="font-size:0.86rem; color:var(--brand-primary);">Asianometry / Branch Education ↗</strong>
-              <p class="slot-desc">清晰美式口音＋3D 動畫拆解晶片製程與機台構造</p>
-            </div>
-          </a>
-          <a href="https://www.youtube.com/results?search_query=NPTEL+VLSI+Fabrication+Technology+plasma+etching" target="_blank" rel="noopener" class="term-row" style="text-decoration:none; color:inherit;">
-            <div>
-              <strong style="font-size:0.86rem; color:var(--brand-primary);">NPTEL 印度理工製程課 ↗</strong>
-              <p class="slot-desc">Stage 3–4 特訓：攻克美商總部常見印度口音＋製程詞彙</p>
-            </div>
-          </a>
-        </div>
-      </div>
-    </section>
-
-    <!-- ================================================================
-         VIEW 4: FLASHCARDS & AI AUTO-SAVED UPGRADE NOTEBOOK
-         ================================================================ -->
-    <section id="view-cards" class="view-section" aria-labelledby="cardsHeading">
-      <div class="card">
-        <div class="filter-bar">
-          <div class="pill-group" id="cardFilterGroup">
-            <button type="button" class="btn btn-primary btn-sm card-filter-btn" data-cat="all">全部</button>
-            <button type="button" class="btn btn-secondary btn-sm card-filter-btn" data-cat="toeic">🎯 多益 900+</button>
-            <button type="button" class="btn btn-secondary btn-sm card-filter-btn" data-cat="semi">設備製程</button>
-            <button type="button" class="btn btn-secondary btn-sm card-filter-btn" data-cat="rca">異常排查 RCA</button>
-            <button type="button" class="btn btn-secondary btn-sm card-filter-btn" data-cat="concall">Con-call 攻防</button>
-            <button type="button" class="btn btn-secondary btn-sm card-filter-btn" data-cat="ai">✨ AI 自動新增</button>
-          </div>
-          <label style="display:flex; align-items:center; gap:6px; font-size:0.78rem; color:var(--text-secondary); cursor:pointer;">
-            <input id="onlyUnmasteredCheck" type="checkbox" style="accent-color:var(--brand-primary);" />
-            只看待複習 (<span id="unmasteredCounter">0</span>)
-          </label>
-        </div>
+      <div class="segmented-control" role="tablist">
+        <button id="segVocabBtn" type="button" class="seg-btn active">🗂️ 詞彙字卡庫</button>
+        <button id="segUpgradesBtn" type="button" class="seg-btn">✨ 口說 AI 升級本</button>
       </div>
 
-      <h2 id="cardsHeading" class="card-title" style="padding-left:4px;">半導體與跨國會議實戰速查卡</h2>
-      <div id="flashcardsGrid" class="cards-grid"></div>
-
-      <!-- AI Auto-Saved Sentence Upgrades -->
-      <div class="card" style="margin-top:6px;">
-        <div class="card-header">
-          <div>
-            <h3 class="card-title">晚間口說 AI 自動改寫複盤本</h3>
-            <p class="card-desc">每次在「AI 口說室」按下結束整理後，自動留存的 3 句外商工程師升級講法（週末花 5 分鐘掃過即可）。</p>
-          </div>
+      <!-- Segment A: Vocab List -->
+      <div id="vocabSegmentPanel" style="display:flex; flex-direction:column; gap:10px;">
+        <div id="vocabFilterChips" class="chip-scroll">
+          <button type="button" class="filter-chip active" data-vcat="all">全部</button>
+          <button type="button" class="filter-chip" data-vcat="toeic">🎯 多益 900+</button>
+          <button type="button" class="filter-chip" data-vcat="semi">設備製程</button>
+          <button type="button" class="filter-chip" data-vcat="rca">異常排查</button>
+          <button type="button" class="filter-chip" data-vcat="concall">會議攻防</button>
+          <button type="button" class="filter-chip" data-vcat="ai">✨ AI 新增</button>
         </div>
-        <div id="upgradeNotesList" style="display:flex; flex-direction:column; gap:8px;"></div>
+        <div id="vocabCompactList" class="compact-card-list"></div>
       </div>
+
+      <!-- Segment B: AI Spoken Upgrades -->
+      <div id="upgradesSegmentPanel" style="display:none; flex-direction:column; gap:10px;"></div>
     </section>
 
   </main>
 
   <!-- ================================================================
-       SETTINGS MODAL: GEMINI API KEY, ACCENT VOICE & PWA GUIDE
+       IMMERSIVE FULL-SCREEN PRACTICE PLAYER (#playerOverlay)
        ================================================================ -->
-  <div id="settingsModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
-    <div class="modal-sheet">
-      <div style="display:flex; align-items:center; justify-content:space-between; gap:12px;">
-        <h2 id="settingsModalTitle" class="card-title" style="font-size:1.05rem;">⚙️ 設定 Gemini API Key 與語音口音</h2>
-        <button id="closeSettingsBtn" type="button" class="icon-btn" aria-label="關閉設定視窗">✕</button>
+  <div id="playerOverlay" class="player-overlay" role="dialog" aria-modal="true" aria-label="專注練習視窗">
+    <div class="player-header">
+      <button id="closePlayerBtn" type="button" class="icon-circle-btn" aria-label="離開練習">✕</button>
+
+      <div class="player-progress-wrap">
+        <div class="player-progress-bar">
+          <div id="playerProgressFill" class="player-progress-fill" style="width:25%"></div>
+        </div>
+        <span id="playerStepLabel" class="player-step-label">Step 1 / 4</span>
+      </div>
+
+      <button id="playerUtilityBtn" type="button" class="saver-pill" style="padding:5px 10px; font-size:0.74rem;">🔊 朗讀</button>
+    </div>
+
+    <div id="playerStage" class="player-stage"></div>
+
+    <div class="player-dock">
+      <div id="playerDockInner" class="player-dock-inner"></div>
+    </div>
+  </div>
+
+  <!-- ================================================================
+       STAGE PICKER BOTTOM SHEET (#stageSheet)
+       ================================================================ -->
+  <div id="stageSheet" class="sheet-backdrop" role="dialog" aria-modal="true" aria-labelledby="stageSheetTitle">
+    <div class="sheet-panel">
+      <div style="display:flex; align-items:center; justify-content:space-between;">
+        <h2 id="stageSheetTitle" style="margin:0; font-size:1.05rem; font-weight:800;">選擇目前學習階段（兩年路線圖）</h2>
+        <button id="closeStageSheetBtn" type="button" class="icon-circle-btn" aria-label="關閉">✕</button>
+      </div>
+      <div id="stageOptionsContainer" style="display:flex; flex-direction:column; gap:8px;"></div>
+    </div>
+  </div>
+
+  <!-- ================================================================
+       SETTINGS BOTTOM SHEET (#settingsModal)
+       ================================================================ -->
+  <div id="settingsModal" class="sheet-backdrop" role="dialog" aria-modal="true" aria-labelledby="settingsSheetTitle">
+    <div class="sheet-panel">
+      <div style="display:flex; align-items:center; justify-content:space-between;">
+        <h2 id="settingsSheetTitle" style="margin:0; font-size:1.05rem; font-weight:800;">⚙️ 學習與 AI 語音設定</h2>
+        <button id="closeSettingsBtn" type="button" class="icon-circle-btn" aria-label="關閉設定">✕</button>
       </div>
 
       <div>
-        <label for="apiKeyInput" class="field-label">你的 Gemini API Key（僅儲存在本機瀏覽器，不經過任何第三方）</label>
-        <div class="key-input-row">
-          <input id="apiKeyInput" type="password" class="input" placeholder="貼上 AIzaSy 開頭的 API Key..." autocomplete="off" />
-          <button id="toggleKeyVisibilityBtn" type="button" class="btn btn-secondary btn-sm" style="flex-shrink:0;">顯示</button>
+        <label for="apiKeyInput" class="field-label">Gemini API Key（僅保存在你的手機本機）</label>
+        <div style="display:flex; gap:6px;">
+          <input id="apiKeyInput" type="password" class="input" placeholder="貼上 AIzaSy 開頭的免費金鑰..." autocomplete="off" />
+          <button id="toggleKeyVisBtn" type="button" class="btn btn-secondary btn-sm" style="min-height:44px;">顯示</button>
         </div>
-        <div style="display:flex; gap:8px; margin-top:8px; flex-wrap:wrap;">
+        <div style="display:flex; gap:8px; margin-top:8px; flex-wrap:wrap; align-items:center;">
           <button id="saveAndTestKeyBtn" type="button" class="btn btn-primary btn-sm">儲存並測試連線</button>
-          <button id="clearKeyBtn" type="button" class="btn btn-danger btn-sm">清除本機金鑰</button>
-          <span id="keyTestResult" style="font-size:0.78rem; font-weight:600; align-self:center;"></span>
+          <button id="clearKeyBtn" type="button" class="btn btn-danger btn-sm">清除金鑰</button>
+          <span id="keyTestStatus" style="font-size:0.78rem; font-weight:700;"></span>
+        </div>
+        <div style="margin-top:6px; font-size:0.76rem; color:var(--text-muted);">
+          尚未申請？前往 <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" style="color:var(--brand-primary); font-weight:700;">Google AI Studio 免費取得 Key ↗</a>
         </div>
       </div>
 
-      <div class="form-grid form-grid-2">
-        <div>
-          <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; margin-bottom:4px;">
-            <label for="geminiModelSelect" class="field-label" style="margin-bottom:0;">Gemini 模型版本</label>
-            <button id="refreshModelsBtn" type="button" class="btn btn-soft btn-sm" style="padding:2px 7px; font-size:0.7rem;">🔄 同步最新清單</button>
-          </div>
-          <select id="geminiModelSelect" class="select">
-            <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite（預設推薦・極速免費額度最高）</option>
-            <option value="gemini-3.8-flash">gemini-3.8-flash（進階推薦・高邏輯推理免費額度）</option>
-            <option value="gemini-4-hydrogen">gemini-4-hydrogen（最新第 4 代通用多模態・含免費額度）</option>
-            <option value="gemini-3.6-flash">gemini-3.6-flash（穩定版 Flash・含免費額度）</option>
-            <option value="__custom__">手動輸入自訂模型代碼...</option>
-          </select>
-          <input id="customModelInput" type="text" class="input" placeholder="例如：gemini-4-hydrogen" style="margin-top:6px; display:none;" />
+      <div>
+        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:5px;">
+          <label for="geminiModelSelect" class="field-label" style="margin-bottom:0;">AI 模型版本</label>
+          <button id="refreshModelsBtn" type="button" class="btn btn-soft btn-sm" style="min-height:28px; padding:3px 8px; font-size:0.72rem;">🔄 同步最新模型</button>
         </div>
+        <select id="geminiModelSelect" class="select">
+          <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite（預設推薦・極速免費額度最高）</option>
+          <option value="gemini-3.8-flash">gemini-3.8-flash（進階推薦・深度推理免費額度）</option>
+          <option value="gemini-4-hydrogen">gemini-4-hydrogen（最新第 4 代多模態・含免費額度）</option>
+          <option value="gemini-3.6-flash">gemini-3.6-flash（穩定版 Flash）</option>
+          <option value="__custom__">手動輸入自訂模型代碼...</option>
+        </select>
+        <input id="customModelInput" type="text" class="input" placeholder="例如：gemini-4-hydrogen" style="margin-top:6px; display:none;" />
+      </div>
 
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
         <div>
-          <label for="speechRateSelect" class="field-label">外商主管語音語速</label>
+          <label for="speechRateSelect" class="field-label">英文朗讀語速</label>
           <select id="speechRateSelect" class="select">
-            <option value="0.92">0.92x（稍慢・聽清楚連音）</option>
-            <option value="1.0" selected>1.00x（標準自然會議語速）</option>
-            <option value="1.15">1.15x（快節奏 Con-call 壓迫訓練）</option>
+            <option value="0.92">0.92x 清晰慢速</option>
+            <option value="1.0" selected>1.00x 自然語速</option>
+            <option value="1.15">1.15x 實戰快語速</option>
+          </select>
+        </div>
+        <div>
+          <label for="themeSelect" class="field-label">外觀主題</label>
+          <select id="themeSelect" class="select">
+            <option value="dark">🌙 深色護眼模式</option>
+            <option value="light">☀️ 淺色明亮模式</option>
           </select>
         </div>
       </div>
 
       <div>
-        <label for="ttsVoiceSelect" class="field-label">英文朗讀口音選擇（自動讀取手機內建美／英／印／澳語音包）</label>
+        <label for="ttsVoiceSelect" class="field-label">英文口音（自動偵測手機內建美／英／澳／印語音）</label>
         <select id="ttsVoiceSelect" class="select"></select>
-      </div>
-
-      <div class="helper-box">
-        <strong style="color:var(--text-primary);">🔑 如何 30 秒免費取得 Gemini API Key？</strong>
-        <ol>
-          <li>用手機打開 <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" style="color:var(--brand-primary); font-weight:600;">Google AI Studio (aistudio.google.com/apikey) ↗</a> 並登入 Google 帳號。</li>
-          <li>點擊 <strong>Create API key</strong>，複製產生的 <code>AIza...</code> 字串。</li>
-          <li>回到本視窗貼上並點擊「儲存並測試連線」即完成！</li>
-        </ol>
-      </div>
-
-      <div class="helper-box">
-        <strong style="color:var(--text-primary);">📲 如何加到手機主畫面（像原生 App 全螢幕打開）？</strong>
-        <ol>
-          <li><strong>iPhone (Safari)</strong>：打開你的 GitHub Pages 網址 → 點底部中間「分享按鈕 ⬆️」→ 往下滑點選 <strong>「加入主畫面」</strong>。</li>
-          <li><strong>Android (Chrome)</strong>：打開網址 → 點右上角「⋮ 選單」→ 點選 <strong>「加到主畫面 / 安裝應用程式」</strong>。</li>
-        </ol>
       </div>
     </div>
   </div>
 
-  <!-- Toast Notification -->
+  <!-- Toast -->
   <div id="toastMsg" class="toast" role="status" aria-live="polite"></div>
 
   <script src="./app.js"></script>

@@ -1,98 +1,190 @@
 /* ==========================================================================
-   SemiCoach PWA — Application Logic & Gemini API Integration
+   SemiCoach 2.0 — Commercial Mobile EdTech Experience (Vanilla JS)
+   Speak × Santa TOEIC × Duolingo × Quizlet Guided Flow + Gemini API
    ========================================================================== */
 
 const STATE_KEY = 'semicoach_app_state_v1';
 const API_KEY_STORAGE = 'semicoach_gemini_api_key';
 
+/* -------------------- Curated Built-in Flashcards (22 Cards) -------------------- */
+
 const BUILTIN_CARDS = [
-  { id: 't1', cat: 'toeic', term: 'postpone ↔ push back / put off / reschedule', zh: '【多益 900 同義替換】延後會議或維修排程（Part 3 & Part 7 必考替換組）', ex: 'Due to a delayed shipment of spare parts, we had to push back the scheduled inspection until Friday.' },
-  { id: 't2', cat: 'toeic', term: 'malfunction ↔ out of order / defective', zh: '【多益 900 同義替換】設備故障異常（聽力講 out of order，選項常換成 malfunctioning）', ex: 'Please submit a maintenance request immediately if any assembly equipment begins to malfunction.' },
-  { id: 't3', cat: 'toeic', term: 'mandatory ↔ compulsory / required', zh: '【多益 900 同義替換】強制性的規範（如潔淨室安全訓練或防護衣規定）', ex: 'Attending the annual safety briefing is mandatory for all technicians entering the facility.' },
-  { id: 't4', cat: 'toeic', term: 'tentative ↔ subject to change / provisional', zh: '【多益 900 同義替換】暫定的（排程尚未最終拍板，Part 7 信件常考陷阱）', ex: 'Attached is the tentative itinerary for the headquarters audit; final times remain subject to change.' },
-  { id: 't5', cat: 'toeic', term: 'reimburse ↔ compensate / cover expenses', zh: '【多益 900 同義替換】核銷報帳（外商出差支援機台差旅費必備字）', ex: 'Keep all original receipts so the accounting department can reimburse your travel expenses.' },
-  { id: 't6', cat: 'toeic', term: 'complimentary ↔ free of charge / at no cost', zh: '【多益 900 同義替換】免費附贈的（保固期免費檢測或研討會福利高頻詞）', ex: 'The vendor offered a complimentary diagnostic check as part of our extended warranty agreement.' },
+  { id: 't1', cat: 'toeic', term: 'postpone ↔ push back / reschedule', zh: '【多益 900 同義替換】延後會議或保養排程（Part 3 & 7 必考）', ex: 'Due to a delayed shipment of spare parts, we had to push back the scheduled inspection until Friday.' },
+  { id: 't2', cat: 'toeic', term: 'malfunction ↔ out of order / defective', zh: '【多益 900 同義替換】設備異常故障（聽力講 out of order，選項換 malfunctioning）', ex: 'Please submit a maintenance ticket immediately if any assembly tool begins to malfunction.' },
+  { id: 't3', cat: 'toeic', term: 'mandatory ↔ compulsory / required', zh: '【多益 900 同義替換】強制規定的（如潔淨室安全簡報或防護裝備）', ex: 'Attending the annual safety briefing is mandatory for all engineers entering the cleanroom.' },
+  { id: 't4', cat: 'toeic', term: 'tentative ↔ subject to change', zh: '【多益 900 同義替換】暫定的（排程尚未最終確認，Part 7 常考陷阱）', ex: 'Attached is the tentative agenda for the headquarters audit; final times remain subject to change.' },
+  { id: 't5', cat: 'toeic', term: 'reimburse ↔ cover travel expenses', zh: '【多益 900 同義替換】核銷報帳（外商出差支援機台必備詞）', ex: 'Keep all original receipts so accounting can reimburse your travel expenses.' },
+  { id: 't6', cat: 'toeic', term: 'complimentary ↔ free of charge', zh: '【多益 900 同義替換】免費提供的（保固期免費檢測或研討會福利）', ex: 'The vendor offered a complimentary diagnostic check under our warranty agreement.' },
   { id: 'b1', cat: 'semi', term: 'Unscheduled Downtime (UDT) vs. PM', zh: '非預期當機 vs. 預防性保養（外商設備最核心 KPI）', ex: 'Our primary goal this quarter is cutting unscheduled downtime after wet-clean PMs.' },
-  { id: 'b2', cat: 'semi', term: 'MTBF / MTTR', zh: '平均故障間隔（可靠度）／平均修復時間（FSE 核心戰力指標）', ex: 'Using the pre-check SOP reduced our average MTTR by 30 minutes.' },
-  { id: 'b3', cat: 'semi', term: 'Throughput (WPH - Wafers Per Hour)', zh: '每小時晶圓產出片數（客戶產線最敏感的效能數據）', ex: 'This recipe widens the process window while keeping throughput steady at 85 WPH.' },
-  { id: 'b4', cat: 'semi', term: 'Chamber Seasoning / Conditioning', zh: '開腔保養後的暖腔／預鍍膜穩定流程，跳過極易造成微粒超標', ex: 'Skipping the 90-minute chamber seasoning carries a high risk of particle excursion.' },
+  { id: 'b2', cat: 'semi', term: 'MTBF / MTTR', zh: '平均故障間隔（可靠度）／平均修復時間（FSE 戰力指標）', ex: 'Using the pre-check SOP reduced our average MTTR by 30 minutes.' },
+  { id: 'b3', cat: 'semi', term: 'Throughput (WPH - Wafers Per Hour)', zh: '每小時晶圓產出片數（客戶產線最敏感效能指標）', ex: 'This recipe widens the process window while keeping throughput steady at 85 WPH.' },
+  { id: 'b4', cat: 'semi', term: 'Chamber Seasoning / Conditioning', zh: '開腔保養後的暖腔／預鍍膜穩定流程，跳過極易微粒超標', ex: 'Skipping the 90-minute chamber seasoning carries a high risk of particle excursion.' },
   { id: 'b5', cat: 'semi', term: 'Process Window & Recipe Margin', zh: '製程容許視窗（參數偏移多少仍能維持良率）', ex: 'At advanced nodes, the EUV focus-exposure process window becomes very narrow.' },
   { id: 'b6', cat: 'semi', term: 'Wafer Scrap / Lot on Hold', zh: '晶圓報廢（產線天條）／整批貨暫扣等待工程判定', ex: 'The hardware interlock tripped in time, preventing wafer scrap and putting the lot on hold.' },
   { id: 'b7', cat: 'rca', term: 'Particle / Defect Excursion', zh: '微粒或缺陷數突發性飆高超標', ex: 'We observed a sudden particle excursion on Chamber B right after swapping the O-ring.' },
   { id: 'b8', cat: 'rca', term: 'Containment Action vs. Root Cause', zh: '緊急止血措施（先控制災情）vs. 根本原因', ex: 'As an immediate containment action, we took Chamber C offline while isolating the root cause.' },
-  { id: 'b9', cat: 'rca', term: 'Rule Out (Eliminate a Hypothesis)', zh: '在排查中排除某個可能原因（Troubleshooting 回報必備片語）', ex: 'We swapped the RF match box and the alarm persisted, so we can rule out the match network.' },
+  { id: 'b9', cat: 'rca', term: 'Rule Out (Eliminate a Hypothesis)', zh: '排查中排除某項可能原因（回報邏輯必備動詞片語）', ex: 'We swapped the RF match box and the alarm persisted, so we can rule out the match network.' },
   { id: 'b10', cat: 'rca', term: 'Intermittent Glitch / Hard to Reproduce', zh: '偶發性異常／難以穩定重現的故障', ex: 'It looks like an intermittent pressure sensor glitch triggered under high thermal load.' },
   { id: 'b11', cat: 'rca', term: 'Escalate to L2 / Global HQ Support', zh: '升級通報給二線支援或國外原廠研發團隊', ex: 'If the helium leak test passes, we will escalate the diagnostic logs to our Eindhoven L3 team.' },
-  { id: 'b12', cat: 'concall', term: 'Sorry to jump in here, [Name]—', zh: '【插話】多人跨國會議中禮貌切入補充關鍵資訊', ex: 'Sorry to jump in here, Marc—before we move off the vacuum alarm, let me share one local log finding.' },
-  { id: 'b13', cat: 'concall', term: 'Just to make sure we are aligned...', zh: '【確認重口音數據】用「對齊規格數字」取代尷尬的 Pardon?', ex: 'Just to make sure we are aligned on the threshold, did you say 12 millitorr or 20 millitorr?' },
-  { id: 'b14', cat: 'concall', term: 'I understand the urgency; however...', zh: '【禮貌 Push Back】先同理客戶急迫感，再用風險與 SOP 守住底線', ex: 'I completely understand the urgency to recover the tool; however, skipping calibration risks wafer scrap.' },
-  { id: 'b15', cat: 'concall', term: 'Let me verify the trace and circle back by...', zh: '【爭取查證時間】不瞎猜，給出明確查證動作與回報時間點', ex: 'I do not want to guess without raw data—let me pull the RF trace and circle back by 3 PM.' },
+  { id: 'b12', cat: 'concall', term: 'Sorry to jump in here, [Name]—', zh: '【會議插話】多人跨國會議中禮貌切入補充關鍵資訊', ex: 'Sorry to jump in here, Marc—before we move off the vacuum alarm, let me share one local log finding.' },
+  { id: 'b13', cat: 'concall', term: 'Just to make sure we are aligned...', zh: '【確認數字】聽不清重口音時，用對齊規格取代尷尬的 Pardon?', ex: 'Just to make sure we are aligned on the threshold, did you say 12 millitorr or 20 millitorr?' },
+  { id: 'b14', cat: 'concall', term: 'I understand the urgency; however...', zh: '【禮貌 Push Back】先同理急迫感，再用良率風險與 SOP 守住底線', ex: 'I completely understand the urgency to recover the tool; however, skipping calibration risks wafer scrap.' },
+  { id: 'b15', cat: 'concall', term: 'Let me verify the trace and circle back by...', zh: '【爭取查證】不瞎猜，給出明確查證動作與回報時間點', ex: 'I do not want to guess without raw data—let me pull the RF trace and circle back by 3 PM.' },
   { id: 'b16', cat: 'concall', term: 'Let me quickly recap our action items.', zh: '【收斂結論】掛電話前主動複誦雙方分工與 ETA，展現 Ownership', ex: 'Before we drop off, let me quickly recap our top two action items and target ETA.' }
 ];
 
-const DEFAULT_ARTICLE = {
-  topicBadge: '內建多益＋設備雙棲範例（免 Key 可直接刷題與朗讀）',
-  title: 'Subject: Urgent Rescheduling of Line 3 Vacuum Pump Inspection',
-  body: `Dear Facility Engineering Team,\n\nPlease be advised that the quarterly preventive maintenance for the Line 3 turbomolecular vacuum system, originally slated for Tuesday, March 10, has been postponed to Thursday, March 12 at 08:00 AM. Our supplier notified us this morning that the replacement sealing kit is still in transit due to customs clearance delays.\n\nIn the meantime, technicians monitoring Line 3 must log foreline pressure readings every two hours. Should the pressure exceed 15 millitorr, please place the affected production batch on hold immediately rather than attempting manual calibration.\n\nThank you for your cooperation,\nMarcus Vance, Senior Equipment Supervisor`,
-  takeawayZh: '💡 850 → 900+ 奪金解析：這封信同時涵蓋「新制多益 Part 7 科技製造業通知信」與「外商設備保養語境」。注意三大高分同義替換：slated for = scheduled for（原定於）、postponed = pushed back（延後）、in transit = on the way（運送途中）。',
-  quizzes: [
-    {
-      q: '1. Why was the maintenance schedule changed?',
-      options: [
-        '(A) A technician requested personal leave.',
-        '(B) Essential replacement components have not arrived yet.',
-        '(C) Line 3 already passed its annual inspection.',
-        '(D) The foreline pressure sensor was permanently damaged.'
-      ],
-      answerIdx: 1,
-      expZh: '同義替換考點：內文 "the replacement sealing kit is still in transit" 對應選項 (B) 替換零件尚未送達。'
-    },
-    {
-      q: '2. Even though the new calibration tool is _______ efficient, technicians must still follow safety interlock steps.',
-      options: [
-        '(A) remark',
-        '(B) remarkable',
-        '(C) remarkably',
-        '(D) remarked'
-      ],
-      answerIdx: 2,
-      expZh: 'Part 5 秒殺題：空格修飾後方形容詞 efficient，不需看完整句即可在 5 秒內秒選副詞 (C) remarkably！'
-    }
-  ],
-  terms: [
-    { term: 'slated for (= scheduled for)', zh: '【多益高頻】原定於、排定於某時間', ex: 'The software upgrade is slated for next Monday morning.' },
-    { term: 'in transit', zh: '【多益高頻】貨物／零件正在運輸途中', ex: 'Two spare RF generators are currently in transit from our Singapore warehouse.' },
-    { term: 'place [something] on hold', zh: '【多益＆產線雙棲】將排程或生產批號暫停扣留', ex: 'We placed the lot on hold pending further defect inspection.' }
-  ]
+/* -------------------- Offline Fallback Passages (Zero-Wait Instant Play) -------------------- */
+
+const OFFLINE_PASSAGES = {
+  TOEIC_P5: {
+    topicBadge: '🎯 多益 900+ Part 5 秒殺特訓',
+    title: 'Manufacturing Memo: Cleanroom Gowning & Equipment Calibration',
+    body: `To: All Fab Operations & Vendor Support Staff\nFrom: Site Safety & Quality Assurance\n\nEffective April 1, updated gowning protocols will apply to Bay 4. All visiting field engineers must complete the online safety module prior to badge activation. Furthermore, quarterly calibration logs for optical inspection tools must be submitted electronically before 5:00 PM every Friday.`,
+    takeawayZh: '💡 850 → 900+ 秒殺心法：Part 5 遇到選項是同一個單字的四種詞性變化時，絕對不要從頭翻譯整句！直接看空格前後 2 個字判斷結構（例如形容詞前必選副詞、介系詞與連接詞區別：despite + 名詞 vs. although + 子句）。',
+    quizzes: [
+      {
+        q: '1. _______ the replacement optical sensor arrived behind schedule, the field team completed the installation on time.',
+        options: ['(A) Despite', '(B) Although', '(C) Regardless', '(D) Owing to'],
+        answerIdx: 1,
+        expZh: '秒殺判斷：空格後有完整主詞動詞 (the replacement optical sensor arrived)，需選從屬連接詞 (B) Although；Despite 與 Owing to 後方只能接名詞片語。'
+      },
+      {
+        q: '2. Even though the new diagnostic software is _______ accurate, engineers must verify anomalous readings manually.',
+        options: ['(A) impress', '(B) impression', '(C) impressive', '(D) impressively'],
+        answerIdx: 3,
+        expZh: '5 秒詞性題：空格修飾後方形容詞 accurate，直接秒選副詞 (D) impressively！'
+      }
+    ],
+    terms: [
+      { term: 'prior to (= before)', zh: '【多益必考】在……之前（正式商務介系詞）', ex: 'All safety interlocks must be verified prior to chamber startup.' },
+      { term: 'behind schedule', zh: '【多益高頻】進度落後於預定時程', ex: 'The facility expansion is running two weeks behind schedule.' },
+      { term: 'despite vs. although', zh: '【文法魔王】儘管（despite + N / although + S+V）', ex: 'Despite the tight timeline, we finished the full helium leak check.' }
+    ]
+  },
+  SEMI_BRIEF: {
+    topicBadge: '🔬 半導體外商技術精讀',
+    title: 'Why Post-PM Chamber Seasoning Protects Wafer Yield',
+    body: `When a Field Service Engineer opens a plasma etch or CVD chamber for preventive maintenance (PM), exposing internal surfaces to ambient air alters chamber wall chemistry. Moisture adsorbs onto quartz and anodized aluminum parts.\n\nIf production wafers enter immediately after pump-down, plasma radicals react unpredictably with bare walls, causing etch rate drift and severe particle excursions. Engineers therefore run "chamber seasoning" using dummy wafers to deposit a uniform conditioning layer before releasing the tool back to production.`,
+    takeawayZh: '💡 非本科設備核心觀念：開腔保養（PM）接觸大氣後，腔壁吸附水氣會改變電漿化學環境。復機前必須跑控片（Dummy Wafers）進行「暖腔（Seasoning）」，否則第一批產品晶圓極易發生蝕刻率飄移與微粒超標。',
+    quizzes: [
+      {
+        q: '1. What happens if production wafers are processed without chamber seasoning after a wet-clean PM?',
+        options: [
+          '(A) Vacuum pump-down becomes impossible.',
+          '(B) Etch rate drift and particle excursions are likely to occur.',
+          '(C) Wafer throughput permanently doubles.',
+          '(D) The optical scanner loses alignment.'
+        ],
+        answerIdx: 1,
+        expZh: '對應第二段：未經暖腔直接投產會導致 etch rate drift（蝕刻率飄移）與 particle excursions（微粒超標）。'
+      },
+      {
+        q: '2. What are "dummy wafers" used for in this procedure?',
+        options: [
+          '(A) Shipping finished chips to customers',
+          '(B) Stabilizing interior chamber walls prior to production',
+          '(C) Replacing broken robotic arms',
+          '(D) Measuring cleanroom humidity'
+        ],
+        answerIdx: 1,
+        expZh: 'Dummy wafers（控片／擋片）用於預跑電漿鍍膜以穩定腔壁條件，保護真正昂貴的產品晶圓。'
+      }
+    ],
+    terms: [
+      { term: 'Pump-down', zh: '關腔後抽真空至基準壓力的過程', ex: 'Pump-down took longer than expected, indicating a minor O-ring leak.' },
+      { term: 'Dummy Wafer', zh: '用於暖腔與測試的非產品控片', ex: 'We ran 20 dummy wafers to condition the chamber after PM.' },
+      { term: 'Etch Rate Drift', zh: '蝕刻速率偏離基準規格的現象', ex: 'Wall temperature fluctuation caused noticeable etch rate drift.' }
+    ]
+  }
 };
 
-const PHASE_BANNERS = {
-  '1': '📌 Stage 1 (M1–M4 語感復健)：喚醒你 2018 年 850 分的底子！白天練多益 Part 5 秒殺與商務信件掃讀，晚間跟讀複述防啞巴英文。',
-  '2': '📌 Stage 2 (M5–M9 奪金衝刺)：鎖定明年重考拿下 900+ 金色證書（效期兩年完美覆蓋轉職期）！專攻同義字替換、英澳口音意圖題與三篇閱讀配速。',
-  '3': '📌 Stage 3 (M10–M16 外商特化測驗)：金證到手後無縫切換！專攻 Versant / 領思「聽音即刻原句複誦」、HireVue 90秒限時錄影回答與半導體四大製程短文。',
-  '4': '📌 Stage 4 (M17–M24 轉職實戰收割)：攻克荷蘭／印度工程口音、Tool Down 四步回報、跨國會議 Push Back 與 6 個非本科轉職 STAR 英文故事。'
+/* -------------------- 4-Stage Roadmap & Daily Rotating Subtopics -------------------- */
+
+const STAGES_META = {
+  '1': {
+    shortLabel: 'Stage 1 · 多益復健',
+    title: 'Stage 1（M1–M4）｜喚醒 850 分語感 × 多益核心熱身',
+    desc: '找回 8 年沒碰的閱讀掃描速度與英澳連音聽感，睡前用商務跟讀防止啞巴英文。'
+  },
+  '2': {
+    shortLabel: 'Stage 2 · 多益奪金',
+    title: 'Stage 2（M5–M9）｜新制多益 900+ 金色證書衝刺',
+    desc: '鎖定明年重考拿下效期兩年的 900+ 金證！專攻同義字替換、三人對話意圖題與雙篇配速。'
+  },
+  '3': {
+    shortLabel: 'Stage 3 · 外商測驗',
+    title: 'Stage 3（M10–M16）｜外商特化測驗（Versant / HireVue）× 製程',
+    desc: '金證到手後無縫切換：專攻聽音原句複誦、HireVue 90秒限時錄音與四大半導體製程。'
+  },
+  '4': {
+    shortLabel: 'Stage 4 · 外商面試',
+    title: 'Stage 4（M17–M24）｜跨國 Con-call 攻防 × 非本科 STAR 面試',
+    desc: '特訓荷蘭／印度工程口音、Tool Down 四步回報、客戶 Push Back 與 6 大轉職故事。'
+  }
 };
 
-const SLOTS_BY_PHASE = {
+const ROTATING_READER_POOL = {
   toeic: [
-    { id: 's1', mins: 8, badge: '空檔 1｜8m', title: '白天刷題：新制多益 Part 5 秒殺＋Part 7 雙篇精讀', desc: '去「AI 精讀」生成今日多益高分陷阱題組，找回不逐字翻譯的掃描速度。', jumpView: 'reader', jumpLabel: '刷多益題組' },
-    { id: 's2', mins: 10, badge: '空檔 2｜10m', title: '午休聽力：英／澳／美多益口音 1.15x 意圖特訓', desc: '切換英國／澳洲口音朗讀信件，或點開下方新制多益 Part 3/4 聽力題組抓轉折詞。', jumpView: 'reader', jumpLabel: '練多國口音' },
-    { id: 's3', mins: 3, badge: '空檔 3｜3m', title: '下午茶水間：刷「多益 900+ 同義替換」字卡', desc: '850 衝 900+ 的關鍵就是同義改寫！花 3 分鐘掃描高頻替換字與昨晚改寫紀錄。', jumpView: 'cards', jumpLabel: '看多益字卡' },
-    { id: 's4', mins: 15, badge: '空檔 4｜15m', title: '睡前喚醒：多益情境跟讀＆口頭摘要（防啞巴英文）', desc: '進口說室做 12 分鐘聽音跟讀與商務異常摘要，為下一階段外商口說測驗提前熱身！', jumpView: 'voice', jumpLabel: '進口說室' }
+    { key: 'TOEIC_P5', label: '多益 Part 5 秒殺：詞性變化與讓步連接詞陷阱', sub: '製造業採購合約與設備驗收情境 · 3 題即時批改' },
+    { key: 'TOEIC_P7', label: '多益 Part 7 雙篇：產線保養延期與零件清關通知', sub: '跨信件資訊比對與 900+ 同義字替換 · 2 題深度解析' },
+    { key: 'TOEIC_P5', label: '多益 Part 5 秒殺：分詞構句與商務精準動詞搭配', sub: '跨國工廠差旅核銷與安全規範稽核 · 3 題即時批改' },
+    { key: 'TOEIC_P7', label: '多益 Part 7 雙篇：精密儀器保固報修與客服回覆', sub: '攻克多益 850 卡關最常見的閱讀細節陷阱' }
   ],
   vendor: [
-    { id: 's1', mins: 8, badge: '空檔 1｜8m', title: '白天無聲精讀：外商英檢克漏字＆半導體製程短文', desc: '用 900+ 的閱讀速度快速吸收微影、蝕刻、薄膜、高真空常識與領思商務題。', jumpView: 'reader', jumpLabel: '去 AI 精讀' },
-    { id: 's2', mins: 10, badge: '空檔 2｜10m', title: '午休多國工程口音：荷蘭／印度／美商會議語感', desc: '切換印度／歐洲口音聽短文，或看 ASML / NPTEL 影片適應非母語工程口音。', jumpView: 'reader', jumpLabel: '開朗讀／片單' },
-    { id: 's3', mins: 3, badge: '空檔 3｜3m', title: '下午茶水間：掃描設備製程／RCA／會議攻防字卡', desc: '花 3 分鐘複習昨晚 AI 從對練中幫你抓出的外商升級句型與設備術語。', jumpView: 'cards', jumpLabel: '看字卡複盤' },
-    { id: 's4', mins: 15, badge: '空檔 4｜15m', title: '睡前實戰：Versant 聽音複誦／HireVue 90s／主管對練', desc: '開啟「純聽力盲測」練 Versant 原句複誦、HireVue 限時錄音或外商 STAR 面試！', jumpView: 'voice', jumpLabel: '進測驗口說室' }
+    { key: 'VENDOR_TEST', label: '領思 Linguaskill 外商適性克漏字與商務語氣判斷', sub: '模擬台積電與歐美設備商常見線上適性英檢' },
+    { key: 'How EUV & DUV Lithography Scanners Expose Wafers', label: 'ASML 核心：EUV / DUV 微影曝光與晶圓對準原理', sub: '非本科必懂微影系統常識 · 含 2 題理解檢測' },
+    { key: 'Plasma Etching Basics: Anisotropic Etch, RF Power & Selectivity', label: 'Lam / AMAT 核心：電漿蝕刻腔體與 RF 阻抗匹配', sub: '搞懂非等向性蝕刻、選擇比與常見 Interlock 異常' },
+    { key: 'CVD vs PVD vs ALD Thin Film Deposition in Fabs', label: '薄膜沉積製程：CVD / PVD / ALD 機制與均勻度控制', sub: '用道地外商工程英文建立薄膜設備立體觀念' },
+    { key: 'Vacuum Subsystems, Turbomolecular Pumps & Helium Leak Checks', label: '機台共通硬體：高真空渦輪分子泵浦與氦氣測漏排查', sub: 'FSE / CSE 現場最常遇到的抽氣超時與測漏英文' },
+    { key: 'Preventive Maintenance (PM), Chamber Seasoning & Particle Control', label: '產線實務：PM 開腔保養、暖腔穩定與微粒超標控制', sub: '連接製程良率與設備維護的關鍵現場詞彙' }
   ]
 };
 
-const FALLBACK_SLOTS = [
-  { id: 'fb1', mins: 5, badge: '加班保底｜5m', title: '⚡ 低電量不斷鏈：2 分鐘隨口講＋AI 自動改寫', desc: '再累也不中斷習慣！進 AI 口說室選「5 分鐘加班保底」，隨口講 2 分鐘今天學到或做的一件事即收工。', jumpView: 'voice', jumpLabel: '5m 口說保底' }
+const ROTATING_VOICE_POOL = {
+  toeic: [
+    { stage: 'toeic_warmup', topic: 'Factory Equipment Delivery Delay & Rescheduling', persona: 'clear international English examiner & encouraging coach', blind: false, timerSec: 0, label: '多益聽說復健：設備交期延誤語音留言摘要', sub: '聽考官唸出商務留言，練習抓轉折詞並用 2 句話口頭摘要' },
+    { stage: 'toeic_warmup', topic: 'Annual Cleanroom Safety Audit & Mandatory Training', persona: 'clear international English examiner & encouraging coach', blind: false, timerSec: 0, label: '多益聽說復健：廠區安全稽核通知與弦外之音', sub: '喚醒英語耳力與開口直覺，為明年多益與口說雙線打底' },
+    { stage: 'toeic_warmup', topic: 'Instrument Warranty Claim & Complimentary Inspection', persona: 'clear international English examiner & encouraging coach', blind: false, timerSec: 0, label: '多益聽說復健：保固索賠協調與關鍵細節確認', sub: '一來一往輕鬆開口，結束自動整理 3 句道地商務改寫' }
+  ],
+  stage3: [
+    { stage: 'versant', topic: 'Semiconductor Fab Operations & Workplace Communication', persona: 'clear international English examiner & encouraging coach', blind: true, timerSec: 0, label: 'Versant / 領思特訓：純聽力「聽音即刻原句複誦」', sub: '外商英檢大魔王！不看字幕聽一句 15 字職場句，立刻原封不動唸出來' },
+    { stage: 'hirevue', topic: 'Diagnosing an Unexpected Hardware or Process Failure Under Time Pressure', persona: 'direct Dutch/European equipment manager (concise, strict on safety & SOP)', blind: false, timerSec: 90, label: 'HireVue 單向視訊模擬：90 秒限時回答除錯經驗', sub: '內建 90 秒倒數計時條！訓練不看稿講完 STAR 結構' },
+    { stage: 'p1', topic: 'EUV / DUV Lithography & High-Vacuum Subsystem Basics', persona: 'fast-paced US HQ senior engineer (data-driven, probes root cause)', blind: false, timerSec: 0, label: '設備原理 60 秒快講：微影與真空系統運作邏輯', sub: '訓練「結論 → 物理機制 → 產線影響」俐落工程表達' }
+  ],
+  stage4: [
+    { stage: 'p2', topic: 'Particle Excursion & RF Match Interlock Alarm on Chamber B', persona: 'fast-paced US HQ senior engineer (data-driven, probes root cause)', blind: true, timerSec: 0, label: 'Tool Down 緊急升級回報：微粒超標與 RF 告警排查', sub: '套用四步結構：Symptom → Containment → Hypothesis → ETA' },
+    { stage: 'p3', topic: 'Customer Pushing to Skip 90-Minute Post-PM Chamber Seasoning', persona: 'urgent Fab customer Process Engineer pushing for immediate recovery', blind: false, timerSec: 0, label: '跨國 Con-call 攻防：高壓客戶要求跳過暖腔（禮貌 Push Back）', sub: '先同理客戶急迫性，再用良率報廢風險與 SOP 守住專業底線' },
+    { stage: 'p4', topic: 'Transferring Non-Semiconductor STEM Troubleshooting Experience to FSE/PE', persona: 'direct Dutch/European equipment manager (concise, strict on safety & SOP)', blind: false, timerSec: 0, label: '外商設備商全英文面試：非本科理工轉職 STAR 深挖', sub: '由歐洲外商主管追問個人貢獻、根因驗證與安全紀律' }
+  ]
+};
+
+/* -------------------- Tab 2: Curated 1-Tap Scenario Cards -------------------- */
+
+const SCENARIO_LIBRARY = [
+  { id: 'sc_p5', cat: 'toeic', badge: '🎯 多益 900+ · 6m', title: 'Part 5 秒殺詞性與連接詞陷阱', sub: 'AI 即時生成 3 題高分秒殺題＋5 秒破題法解析', type: 'reader', readerKey: 'TOEIC_P5' },
+  { id: 'sc_p7', cat: 'toeic', badge: '🎯 多益 900+ · 8m', title: 'Part 7 科技廠採購與維修雙篇信件', sub: '訓練跨文件快速定位與高頻同義字替換（Paraphrasing）', type: 'reader', readerKey: 'TOEIC_P7' },
+  { id: 'sc_twarm', cat: 'toeic', badge: '🏆 聽說喚醒 · 10m', title: '多益商務語音留言：聽力意圖＆口頭摘要', sub: '擺脫 8 年沒講英文的生鏽感，邊練多益聽力邊開口', type: 'voice', stage: 'toeic_warmup', topic: 'Factory Equipment Procurement, Warranty & Maintenance Schedule', persona: 'clear international English examiner & encouraging coach', blind: false, timerSec: 0 },
+  { id: 'sc_versant', cat: 'exam', badge: '🧪 外商英檢 · 盲測', title: 'Versant / 領思「聽音即刻原句複誦」', sub: '台積電與外商線上測驗必考！自動遮字幕測驗短期聽覺記憶', type: 'voice', stage: 'versant', topic: 'Global Tech Workplace & Equipment Engineering', persona: 'clear international English examiner & encouraging coach', blind: true, timerSec: 0 },
+  { id: 'sc_hirevue', cat: 'exam', badge: '🎥 限時 90s · 模考', title: 'HireVue 外商單向視訊面試 90 秒計時考', sub: '模擬 AMAT / Lam / ASML 第一關 AI 錄影面試，附 90 秒倒數條', type: 'voice', stage: 'hirevue', topic: 'Solving an Urgent Technical Failure & Communicating with Stakeholders', persona: 'direct Dutch/European equipment manager (concise, strict on safety & SOP)', blind: false, timerSec: 90 },
+  { id: 'sc_lingua', cat: 'exam', badge: '🧪 外商英檢 · 6m', title: 'Linguaskill 領思商務克漏字與細節判斷', sub: '針對外商線上適性閱讀測驗的精準用字與語氣訓練', type: 'reader', readerKey: 'VENDOR_TEST' },
+  { id: 'sc_litho', cat: 'semi', badge: '🔬 製程精讀 · 6m', title: 'ASML 微影系統：EUV / DUV 曝光與對準', sub: '非本科理工快速建立微影機台常識與核心英文術語', type: 'reader', readerKey: 'How EUV & DUV Lithography Scanners Expose Wafers' },
+  { id: 'sc_etch', cat: 'semi', badge: '🔬 製程精讀 · 6m', title: '電漿蝕刻與 CVD/ALD 薄膜沉積機制', sub: '掌握 RF 匹配、選擇比、腔體暖腔與均勻度英文表達', type: 'reader', readerKey: 'Plasma Etching Basics: Anisotropic Etch, RF Power & Selectivity' },
+  { id: 'sc_vac', cat: 'semi', badge: '🔬 硬體精讀 · 6m', title: '高真空泵浦系統與氦氣測漏（Helium Leak Check）', sub: 'FSE 現場最常處理的 Pump-down Timeout 硬體排查英文', type: 'reader', readerKey: 'Vacuum Subsystems, Turbomolecular Pumps & Helium Leak Checks' },
+  { id: 'sc_rca', cat: 'work', badge: '🚨 實戰通話 · 12m', title: 'Tool Down 緊急當機：向美商總部回報排查進度', sub: '練習 4 步結構化回報（現象 → 止血 → 根因假設 → ETA）', type: 'voice', stage: 'p2', topic: 'Vacuum Pump-Down Timeout & Particle Excursion on Chamber C', persona: 'fast-paced US HQ senior engineer (data-driven, probes root cause)', blind: true, timerSec: 0 },
+  { id: 'sc_pushback', cat: 'work', badge: '🌍 會議攻防 · 12m', title: '跨國 Con-call：客戶要求跳過保養暖腔（禮貌 Push Back）', sub: '面對急迫產線 PE 催復機，用良率風險與 SOP 堅定溝通', type: 'voice', stage: 'p3', topic: 'Customer Demanding to Bypass Post-PM Calibration & Seasoning', persona: 'urgent Fab customer Process Engineer pushing for immediate recovery', blind: false, timerSec: 0 },
+  { id: 'sc_star', cat: 'work', badge: '🎯 外商面試 · 15m', title: '非本科理工轉職 FSE/PE：全英文 STAR 面試深挖', sub: '荷蘭／美商主管輪番追問，將你過往理工經驗轉譯成外商亮點', type: 'voice', stage: 'p4', topic: 'My Non-Semiconductor STEM Problem-Solving & Safety Experience', persona: 'direct Dutch/European equipment manager (concise, strict on safety & SOP)', blind: false, timerSec: 0 },
+  { id: 'med_toeic', cat: 'media', badge: '🎧 外部片單 · 10m', title: '新制多益 英／澳／美四國口音聽力實戰題組 ↗', sub: '午休打開 YouTube 練 Part 3 三人對話與圖表題敏銳度', type: 'link', url: 'https://www.youtube.com/results?search_query=TOEIC+Part+3+Part+4+British+Australian+accent+practice' },
+  { id: 'med_asml', cat: 'media', badge: '🇳🇱 歐洲口音 · 10m', title: 'ASML Stories ＆ 荷蘭工程師真實訪談頻道 ↗', sub: '熟悉歐洲非母語工程師直接俐落的英文語調與企業文化', type: 'link', url: 'https://www.youtube.com/@asmlcompany' },
+  { id: 'med_asian', cat: 'media', badge: '🇺🇸 製程神片 · 10m', title: 'Asianometry / Branch Education 半導體 3D 拆解 ↗', sub: '清晰美式口音，快速建立晶片製造全流程立體直覺', type: 'link', url: 'https://www.youtube.com/@Asianometry' },
+  { id: 'med_india', cat: 'media', badge: '🇮🇳 印度口音 · 10m', title: 'NPTEL 印度理工學院 VLSI 製程英文課 ↗', sub: '一舉突破美商設備總部最常遇到的印度工程口音＋製程名詞', type: 'link', url: 'https://www.youtube.com/results?search_query=NPTEL+VLSI+Fabrication+Technology+plasma+etching' }
 ];
 
-/* -------------------- State Management -------------------- */
+/* -------------------- State Management (100% Backwards-Compatible) -------------------- */
+
+function getTodayStr() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
 
 function loadState() {
   const defaults = {
@@ -101,7 +193,9 @@ function loadState() {
     lowBattery: false,
     streak: 0,
     lastCheckIn: '',
-    doneSlots: {},
+    doneDate: '',
+    doneSteps: {}, // { read: bool, cards: bool, voice: bool, fb: bool }
+    shuffleOffset: 0,
     model: 'gemini-3.5-flash-lite',
     customModel: '',
     speechRate: '1.0',
@@ -110,14 +204,20 @@ function loadState() {
     masteredIds: {},
     customCards: [],
     upgradeNotes: [],
-    currentArticle: DEFAULT_ARTICLE
+    recentTopics: [],
+    cachedDailyPassage: null // { dateKey, topicKey, data }
   };
+
   try {
     const raw = localStorage.getItem(STATE_KEY);
     const merged = raw ? Object.assign(defaults, JSON.parse(raw)) : defaults;
-    // Auto-migrate retired Gemini 2.x model IDs to Gemini 3.5 Flash-Lite
     if (!merged.model || /^gemini-2\./i.test(merged.model)) {
       merged.model = 'gemini-3.5-flash-lite';
+    }
+    const today = getTodayStr();
+    if (merged.doneDate !== today) {
+      merged.doneDate = today;
+      merged.doneSteps = {};
     }
     return merged;
   } catch (_) {
@@ -126,19 +226,42 @@ function loadState() {
 }
 
 let state = loadState();
-let currentCardFilter = 'all';
-let expandedCardIds = {};
-let chatHistory = []; // { role: 'user'|'model', text: string, coachTip?: string, revealed?: boolean }
+let activeTab = 'today';
+let practiceCat = 'all';
+let vocabCat = 'all';
+let expandedVocabIds = {};
 
-// Timer state
-let timerTotal = 900;
-let timerRemain = 900;
-let timerId = null;
+/* Active Full-Screen Player Session State */
+let player = {
+  open: false,
+  mode: 'reader', // 'reader' | 'voice' | 'flip'
+  missionSlot: '', // 'read' | 'cards' | 'voice' | 'fb' | ''
+  // Reader Mode
+  passage: null,
+  readerKey: 'TOEIC_P5',
+  stepIdx: 0, // 0 = passage, 1..Q = quiz, Q+1 = harvest
+  quizAnswers: {},
+  peekOpen: false,
+  loading: false,
+  // Voice Call Mode
+  voiceCfg: null,
+  chatHistory: [],
+  showTextInput: false,
+  elapsedSec: 0,
+  countdownSec: 0,
+  clockId: null,
+  // Flip Deck Mode
+  deck: [],
+  deckIdx: 0,
+  flipped: false
+};
 
-// Audio Recorder state
+// Audio Recording State
 let mediaRecorder = null;
 let audioChunks = [];
 let isRecordingAudio = false;
+let recSec = 0;
+let recTimerId = null;
 
 function saveState() {
   try {
@@ -165,42 +288,46 @@ function showToast(msg) {
   showToast._tid = setTimeout(() => el.classList.remove('show'), 2600);
 }
 
-/* -------------------- Theme & Navigation -------------------- */
-
-function applyTheme() {
-  document.documentElement.setAttribute('data-theme', state.theme);
+function completeMissionAndStreak(slotKey) {
+  const today = getTodayStr();
+  if (state.doneDate !== today) {
+    state.doneDate = today;
+    state.doneSteps = {};
+  }
+  if (slotKey) {
+    state.doneSteps[slotKey] = true;
+  }
+  if (state.lastCheckIn !== today) {
+    state.streak = (state.streak || 0) + 1;
+    state.lastCheckIn = today;
+    saveState();
+    renderHeader();
+    showToast(`🔥 今日進度達成！連續累積 ${state.streak} 天！`);
+  } else {
+    saveState();
+    renderHeader();
+    showToast('✅ 單元完成！進度已自動記錄');
+  }
+  renderTodayTab();
+  renderReviewTab();
 }
 
-function switchView(viewName) {
-  document.querySelectorAll('.view-section').forEach(s => s.classList.remove('active'));
-  const target = document.getElementById('view-' + viewName);
-  if (target) target.classList.add('active');
-
-  document.querySelectorAll('.nav-tab').forEach(btn => {
-    btn.classList.toggle('active', btn.dataset.view === viewName);
-  });
-  window.scrollTo({ top: 0, behavior: 'smooth' });
-}
-
-/* -------------------- Gemini REST API Client (Gemini 3.5 / 3.8 / 4 Ready) -------------------- */
+/* -------------------- Gemini REST API Client (3.5 / 3.8 / 4 Ready) -------------------- */
 
 async function callGemini({ systemInstruction, contents, jsonSchema = null }) {
   const apiKey = getApiKey();
   if (!apiKey) {
     openSettingsModal();
-    throw new Error('請先在設定視窗貼上你的免費 Gemini API Key');
+    throw new Error('請先點右上角連結你的免費 Gemini API Key');
   }
 
   const model = getActiveModelId();
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
 
-  // Note: Sampling parameters (temperature/top_p/top_k) are omitted per Gemini 3.5/3.8/4 API specification
   const payload = { contents };
-
   if (systemInstruction) {
     payload.systemInstruction = { parts: [{ text: systemInstruction }] };
   }
-
   if (jsonSchema) {
     payload.generationConfig = {
       responseMimeType: 'application/json',
@@ -216,74 +343,18 @@ async function callGemini({ systemInstruction, contents, jsonSchema = null }) {
 
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    const errMsg = (data && data.error && data.error.message) ? data.error.message : `HTTP ${res.status}`;
-    throw new Error(`Gemini API (${model}) 呼叫失敗：${errMsg}`);
+    const errMsg = data?.error?.message || `HTTP ${res.status}`;
+    throw new Error(`AI 連線失敗 (${model})：${errMsg}`);
   }
 
   const rawParts = data?.candidates?.[0]?.content?.parts || [];
-  // Filter out internal thinking parts (part.thought === true) returned by Gemini 3.5 / 3.8 / 4 models
   const answerParts = rawParts.filter(p => !p.thought);
   const text = (answerParts.length > 0 ? answerParts : rawParts).map(p => p.text || '').join('').trim();
-  if (!text) {
-    throw new Error('Gemini 未回傳內容，請再試一次');
-  }
+  if (!text) throw new Error('AI 未回傳內容，請再試一次');
   return jsonSchema ? JSON.parse(text) : text;
 }
 
-async function syncModelsFromApi() {
-  const key = (document.getElementById('apiKeyInput').value || getApiKey()).trim();
-  const resSpan = document.getElementById('keyTestResult');
-  if (!key) {
-    resSpan.style.color = 'var(--status-danger)';
-    resSpan.textContent = '請先在上方輸入 API Key 再同步清單';
-    return;
-  }
-
-  const btn = document.getElementById('refreshModelsBtn');
-  btn.disabled = true;
-  btn.textContent = '同步中...';
-
-  try {
-    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(key)}`);
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) {
-      throw new Error(data?.error?.message || `HTTP ${res.status}`);
-    }
-
-    const models = (data.models || [])
-      .filter(m => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes('generateContent'))
-      .map(m => String(m.name || '').replace(/^models\//, ''))
-      .filter(id => /^gemini-(3|4|5)/i.test(id) && !/(tts|image|embedding|veo)/i.test(id));
-
-    if (models.length > 0) {
-      const sel = document.getElementById('geminiModelSelect');
-      const currentVal = getActiveModelId();
-      sel.innerHTML = models.map(id => `<option value="${escapeHtml(id)}">${escapeHtml(id)}</option>`).join('') +
-        '<option value="__custom__">手動輸入自訂模型代碼...</option>';
-      if (models.includes(currentVal)) {
-        sel.value = currentVal;
-        state.model = currentVal;
-      } else {
-        sel.value = models[0];
-        state.model = models[0];
-      }
-      syncCustomModelVisibility();
-      saveState();
-      resSpan.style.color = 'var(--status-ok)';
-      resSpan.textContent = `✓ 已從官方同步 ${models.length} 個最新可用模型`;
-    } else {
-      showToast('未篩選出新模型，維持預設推薦清單');
-    }
-  } catch (err) {
-    resSpan.style.color = 'var(--status-danger)';
-    resSpan.textContent = '同步失敗：' + err.message;
-  } finally {
-    btn.disabled = false;
-    btn.textContent = '🔄 同步最新清單';
-  }
-}
-
-/* -------------------- Speech Synthesis (Multi-Accent TTS) -------------------- */
+/* -------------------- Multi-Accent Speech Synthesis -------------------- */
 
 let availableVoices = [];
 
@@ -295,17 +366,17 @@ function populateVoices() {
   if (!sel) return;
 
   if (availableVoices.length === 0) {
-    sel.innerHTML = '<option value="">系統預設英文語音</option>';
+    sel.innerHTML = '<option value="">系統預設英文口音</option>';
     return;
   }
 
   sel.innerHTML = '<option value="">自動選擇預設英文口音</option>' + availableVoices.map(v => {
-    let accentTag = v.lang;
-    if (/IN/i.test(v.lang)) accentTag = '🇮🇳 印度工程口音 (' + v.lang + ')';
-    else if (/GB/i.test(v.lang)) accentTag = '🇬🇧 英國／歐洲語感 (' + v.lang + ')';
-    else if (/AU/i.test(v.lang)) accentTag = '🇦🇺 澳洲口音 (' + v.lang + ')';
-    else if (/US/i.test(v.lang)) accentTag = '🇺🇸 美式口音 (' + v.lang + ')';
-    return `<option value="${escapeHtml(v.voiceURI)}" ${state.voiceURI === v.voiceURI ? 'selected' : ''}>${escapeHtml(v.name)} — ${escapeHtml(accentTag)}</option>`;
+    let label = v.lang;
+    if (/IN/i.test(v.lang)) label = '🇮🇳 印度工程口音 (' + v.lang + ')';
+    else if (/GB/i.test(v.lang)) label = '🇬🇧 英國／歐洲口音 (' + v.lang + ')';
+    else if (/AU/i.test(v.lang)) label = '🇦🇺 澳洲多益口音 (' + v.lang + ')';
+    else if (/US/i.test(v.lang)) label = '🇺🇸 美式口音 (' + v.lang + ')';
+    return `<option value="${escapeHtml(v.voiceURI)}" ${state.voiceURI === v.voiceURI ? 'selected' : ''}>${escapeHtml(v.name)} — ${escapeHtml(label)}</option>`;
   }).join('');
 }
 
@@ -316,584 +387,362 @@ function speakEnglish(text) {
   utter.lang = 'en-US';
   utter.rate = parseFloat(state.speechRate || '1.0');
   if (state.voiceURI && availableVoices.length > 0) {
-    const match = availableVoices.find(v => v.voiceURI === state.voiceURI);
-    if (match) {
-      utter.voice = match;
-      utter.lang = match.lang;
+    const found = availableVoices.find(v => v.voiceURI === state.voiceURI);
+    if (found) {
+      utter.voice = found;
+      utter.lang = found.lang;
     }
   }
   window.speechSynthesis.speak(utter);
 }
 
-/* -------------------- Settings Modal -------------------- */
-
-function syncCustomModelVisibility() {
-  const sel = document.getElementById('geminiModelSelect');
-  const customInput = document.getElementById('customModelInput');
-  if (!sel || !customInput) return;
-  customInput.style.display = sel.value === '__custom__' ? 'block' : 'none';
+function stopSpeaking() {
+  if ('speechSynthesis' in window) window.speechSynthesis.cancel();
 }
 
-function updateApiPill() {
-  const pill = document.getElementById('openSettingsBtn');
-  const txt = document.getElementById('apiStatusText');
-  const hasKey = !!getApiKey();
-  pill.classList.toggle('connected', hasKey);
-  pill.classList.toggle('missing', !hasKey);
-  txt.textContent = hasKey ? 'Gemini 已就緒' : '設定 API Key';
-}
+/* -------------------- Daily Auto-Rotating Plan Computation -------------------- */
 
-function openSettingsModal() {
-  document.getElementById('apiKeyInput').value = getApiKey();
-  const sel = document.getElementById('geminiModelSelect');
-  const desired = state.model || 'gemini-3.5-flash-lite';
-  if ([...sel.options].some(o => o.value === desired)) {
-    sel.value = desired;
-  } else {
-    sel.value = '__custom__';
-    state.customModel = desired;
-  }
-  document.getElementById('customModelInput').value = state.customModel || '';
-  syncCustomModelVisibility();
+function getDailyMissions() {
+  const daySeed = Math.floor(Date.now() / 86400000) + (state.shuffleOffset || 0);
+  const isToeicStage = state.phase === '1' || state.phase === '2';
 
-  document.getElementById('speechRateSelect').value = state.speechRate || '1.0';
-  document.getElementById('keyTestResult').textContent = '';
-  populateVoices();
-  document.getElementById('settingsModal').classList.add('open');
-}
-
-function closeSettingsModal() {
-  document.getElementById('settingsModal').classList.remove('open');
-}
-
-async function saveAndTestApiKey() {
-  const val = document.getElementById('apiKeyInput').value.trim();
-  const resSpan = document.getElementById('keyTestResult');
-  state.model = document.getElementById('geminiModelSelect').value;
-  state.customModel = document.getElementById('customModelInput').value.trim();
-  state.speechRate = document.getElementById('speechRateSelect').value;
-  state.voiceURI = document.getElementById('ttsVoiceSelect').value;
-  saveState();
-
-  if (!val) {
-    resSpan.style.color = 'var(--status-danger)';
-    resSpan.textContent = '請先貼上 API Key';
-    return;
-  }
-
-  localStorage.setItem(API_KEY_STORAGE, val);
-  updateApiPill();
-  resSpan.style.color = 'var(--text-secondary)';
-  resSpan.textContent = `正在連線測試 ${getActiveModelId()}...`;
-
-  try {
-    await callGemini({
-      contents: [{ role: 'user', parts: [{ text: 'Reply with OK only.' }] }]
-    });
-    resSpan.style.color = 'var(--status-ok)';
-    resSpan.textContent = `✓ ${getActiveModelId()} 連線成功！`;
-    showToast('Gemini API 連線成功！');
-    setTimeout(() => closeSettingsModal(), 900);
-  } catch (err) {
-    resSpan.style.color = 'var(--status-danger)';
-    resSpan.textContent = err.message;
-  }
-}
-
-/* -------------------- View 1: Today Cockpit & Timer -------------------- */
-
-function renderTodayView() {
-  document.getElementById('streakCount').textContent = state.streak || 0;
-  document.getElementById('phaseSelect').value = state.phase || '1';
-  document.getElementById('phaseFocusBanner').textContent = PHASE_BANNERS[state.phase] || PHASE_BANNERS['1'];
-
-  const todayStr = new Date().toISOString().slice(0, 10);
-  const checkBtn = document.getElementById('checkInTodayBtn');
-  checkBtn.textContent = state.lastCheckIn === todayStr ? '今日已完成 ✓' : '完成今日打卡';
-
-  const lbBtn = document.getElementById('lowBatteryBtn');
-  lbBtn.textContent = state.lowBattery ? '切回標準 35m 課表' : '⚡ 加班 5m 保底';
-
-  const stageSlotGroup = (state.phase === '1' || state.phase === '2') ? SLOTS_BY_PHASE.toeic : SLOTS_BY_PHASE.vendor;
-  const slots = state.lowBattery ? FALLBACK_SLOTS : stageSlotGroup;
-  const listEl = document.getElementById('dailySlotsList');
-  listEl.innerHTML = slots.map(s => {
-    const done = !!state.doneSlots[s.id];
-    return `
-      <div class="slot-item ${done ? 'done' : ''}">
-        <label class="slot-left">
-          <input type="checkbox" class="slot-check" data-slot="${s.id}" ${done ? 'checked' : ''} />
-          <div>
-            <span class="badge ${s.id === 'fb1' ? 'badge-amber' : ''}">${escapeHtml(s.badge)}</span>
-            <div class="slot-title">${escapeHtml(s.title)}</div>
-            <p class="slot-desc">${escapeHtml(s.desc)}</p>
-          </div>
-        </label>
-        <div class="slot-actions">
-          <button type="button" class="btn btn-soft btn-sm slot-jump-btn" data-jump="${s.jumpView}" data-mins="${s.mins}" data-title="${escapeHtml(s.title)}">${escapeHtml(s.jumpLabel)}</button>
-          <button type="button" class="btn btn-secondary btn-sm slot-timer-btn" data-mins="${s.mins}" data-title="${escapeHtml(s.title)}">計時 ${s.mins}m</button>
-        </div>
-      </div>
-    `;
-  }).join('');
-}
-
-function formatSec(sec) {
-  const m = Math.floor(sec / 60);
-  const s = sec % 60;
-  return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
-}
-
-function updateTimerDisplay() {
-  document.getElementById('timerDisplay').textContent = formatSec(timerRemain);
-  const pct = timerTotal > 0 ? ((timerTotal - timerRemain) / timerTotal) * 100 : 0;
-  document.getElementById('timerProgressFill').style.width = Math.min(100, Math.max(0, pct)) + '%';
-}
-
-function setTimer(mins, label) {
-  stopTimer();
-  timerTotal = mins * 60;
-  timerRemain = timerTotal;
-  document.getElementById('timerTaskName').textContent = '目前計時：' + label;
-  updateTimerDisplay();
-}
-
-function playChime() {
-  try {
-    const ctx = new (window.AudioContext || window.webkitAudioContext)();
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(880, ctx.currentTime);
-    gain.gain.setValueAtTime(0.08, ctx.currentTime);
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start();
-    osc.stop(ctx.currentTime + 0.28);
-  } catch (_) {}
-}
-
-function toggleTimer() {
-  const btn = document.getElementById('timerStartPauseBtn');
-  if (timerId) {
-    stopTimer();
-    return;
-  }
-  if (timerRemain <= 0) timerRemain = timerTotal;
-  btn.textContent = '暫停';
-  timerId = setInterval(() => {
-    timerRemain--;
-    if (timerRemain <= 0) {
-      timerRemain = 0;
-      stopTimer();
-      playChime();
-      showToast('⏱️ 計時完成！做得好！');
-    }
-    updateTimerDisplay();
-  }, 1000);
-}
-
-function stopTimer() {
-  if (timerId) {
-    clearInterval(timerId);
-    timerId = null;
-  }
-  document.getElementById('timerStartPauseBtn').textContent = '開始計時';
-}
-
-/* -------------------- View 2: Gemini AI Live Voice Roleplay -------------------- */
-
-function buildRoleplaySystemPrompt() {
-  const stage = document.getElementById('roleplayStageSelect').value;
-  const topic = document.getElementById('roleplayTopicSelect').value;
-  const persona = document.getElementById('roleplayPersonaSelect').value;
-
-  const stageDirectives = {
-    toeic_warmup: `Scenario: TOEIC 900+ Listening & Speaking Revival on "${topic}". The user scored 850 in 2018 and is waking up rusty English. Speak a realistic 2-3 sentence TOEIC workplace/manufacturing announcement or voicemail, then ask 1 question testing implied meaning or ask the user to summarize the schedule/action change in their own words.`,
-    versant: `Scenario: Foreign-vendor online English test (Versant / Cambridge Linguaskill "Sentence Repeat & Short Question") on "${topic}". In each turn of "managerReply", say ONLY ONE natural 13-to-18-word business/engineering sentence for the user to repeat verbatim (do NOT add extra chatter so TTS reads cleanly!). On the next turn, check the user's transcript: put exact word accuracy & missed prepositions/endings in "coachTip" (in Traditional Chinese), and output the next new sentence in "managerReply".`,
-    hirevue: `Scenario: Foreign semiconductor equipment vendor (ASML / Applied Materials / Lam Research) HireVue One-Way Timed Video Interview on "${topic}". Give 1 realistic HireVue prompt at a time (behavioral or technical troubleshooting). After the user responds, score their 90-second structure (STAR / PREP clarity, conciseness, impact) in "coachTip" (Traditional Chinese + 1 upgraded power sentence), then ask 1 sharp follow-up or the next HireVue question in "managerReply".`,
-    p1: `Scenario: 60-second structured semiconductor technical explanation on "${topic}". Push the user to explain clearly using [Conclusion -> Engineering Mechanism -> Fab Impact] and ask 1 realistic what-if follow-up question.`,
-    p2: `Scenario: Urgent Tool Down / Excursion escalation call on "${topic}". Push the user to report systematically: [Symptom & Lot Impact -> Containment & What Was Ruled Out -> Root Cause Hypothesis -> Next Action & ETA]. Challenge vague guesses.`,
-    p3: `Scenario: High-pressure cross-border conference call on "${topic}". Push the user (e.g., demand skipping a conditioning/safety step or set a tight deadline) so they practice clarifying numbers, empathizing with urgency, and pushing back professionally with SOP/yield risk.`,
-    p4: `Scenario: Job interview at a global semiconductor equipment vendor (ASML / Applied Materials / Lam / KLA) for an FSE/CSE/PE role, focusing on "${topic}". The candidate has a non-semiconductor STEM background and TOEIC 850+ foundation. Probe STAR details (individual actions, root-cause verification, safety mindset).`,
-    fb: `Scenario: Friendly 5-minute overtime low-battery check-in. Ask the user to casually explain 1 concept they learned recently or 1 engineering task from today in 60 seconds, then encourage them warmly.`
-  };
-
-  return `You are acting as a ${persona} training an engineer preparing for TOEIC 900+ and semiconductor FSE/CSE/PE/AE roles.\n` +
-    `${stageDirectives[stage] || stageDirectives.toeic_warmup}\n` +
-    `IMPORTANT RULES:\n` +
-    `- Keep your spoken "managerReply" natural, realistic, and concise (1 to 4 sentences max) so the user gets maximum practice.\n` +
-    `- In "coachTip", provide 1 brief, practical coaching tip in Traditional Chinese with an upgraded English phrase when helpful (otherwise set coachTip to "").`;
-}
-
-const TURN_JSON_SCHEMA = {
-  type: 'OBJECT',
-  properties: {
-    userTranscript: { type: 'STRING', description: 'Exact English transcript of user audio if audio was provided; empty string if text was provided.' },
-    coachTip: { type: 'STRING', description: '1-line concise Traditional Chinese + English phrasing upgrade tip for the user, or empty string.' },
-    managerReply: { type: 'STRING', description: 'Your concise 2-4 sentence spoken English response in character.' }
-  },
-  required: ['userTranscript', 'coachTip', 'managerReply']
-};
-
-function renderChatLog() {
-  const box = document.getElementById('chatLog');
-  if (chatHistory.length === 0) {
-    box.innerHTML = `
-      <div style="margin:auto; text-align:center; padding:24px 12px; color:var(--text-muted); font-size:0.84rem;">
-        點擊上方 <strong>「▶ 讓外商主管先開口出題」</strong>，<br/>或直接按下方 <strong>「🎙️ 錄音直傳 Gemini」</strong> 開始對講！
-      </div>
-    `;
-    return;
-  }
-
-  box.innerHTML = chatHistory.map((m, idx) => {
-    if (m.role === 'user') {
-      return `
-        <div class="msg-bubble msg-user">
-          <div class="msg-role"><span>你（Engineer）</span></div>
-          <div>${escapeHtml(m.text)}</div>
-        </div>
-      `;
-    } else {
-      const hideText = state.blindListen && !m.revealed;
-      return `
-        <div class="msg-bubble msg-ai">
-          <div class="msg-role">
-            <span>外商主管（AI Coach）</span>
-            <button type="button" class="btn btn-secondary btn-sm replay-tts-btn" data-idx="${idx}" style="padding:2px 7px; font-size:0.7rem;">🔊 重聽</button>
-          </div>
-          ${hideText
-            ? `<div class="blind-mask reveal-msg-btn" data-idx="${idx}">👂 純聽力盲測中（點擊顯示英文字幕）</div>`
-            : `<div>${escapeHtml(m.text)}</div>`
-          }
-          ${m.coachTip ? `<div class="coach-tip">💡 微調建議：${escapeHtml(m.coachTip)}</div>` : ''}
-        </div>
-      `;
-    }
-  }).join('');
-
-  box.scrollTop = box.scrollHeight;
-}
-
-function buildHistoryContents() {
-  return chatHistory.map(m => ({
-    role: m.role === 'user' ? 'user' : 'model',
-    parts: [{ text: m.text }]
-  }));
-}
-
-async function startRoleplayByManager() {
-  const btn = document.getElementById('startRoleplayBtn');
-  btn.disabled = true;
-  btn.textContent = '主管連線中...';
-  try {
-    chatHistory = [];
-    const res = await callGemini({
-      systemInstruction: buildRoleplaySystemPrompt(),
-      contents: [{ role: 'user', parts: [{ text: 'Start our voice call now with a realistic opening question or scenario prompt in character.' }] }],
-      jsonSchema: TURN_JSON_SCHEMA
-    });
-    chatHistory.push({ role: 'model', text: res.managerReply, coachTip: '', revealed: false });
-    renderChatLog();
-    speakEnglish(res.managerReply);
-  } catch (err) {
-    showToast(err.message);
-  } finally {
-    btn.disabled = false;
-    btn.textContent = '▶ 讓外商主管先開口出題';
-  }
-}
-
-async function sendUserTextTurn(userText) {
-  const clean = (userText || '').trim();
-  if (!clean) return;
-
-  chatHistory.push({ role: 'user', text: clean });
-  renderChatLog();
-  document.getElementById('chatTextInput').value = '';
-
-  const sendBtn = document.getElementById('sendTextBtn');
-  sendBtn.disabled = true;
-  sendBtn.textContent = '思考中...';
-
-  try {
-    const res = await callGemini({
-      systemInstruction: buildRoleplaySystemPrompt(),
-      contents: buildHistoryContents(),
-      jsonSchema: TURN_JSON_SCHEMA
-    });
-    chatHistory.push({ role: 'model', text: res.managerReply, coachTip: res.coachTip || '', revealed: false });
-    renderChatLog();
-    speakEnglish(res.managerReply);
-  } catch (err) {
-    showToast(err.message);
-  } finally {
-    sendBtn.disabled = false;
-    sendBtn.textContent = '送出';
-  }
-}
-
-async function toggleAudioRecording() {
-  const btn = document.getElementById('recordAudioBtn');
-
-  if (!getApiKey()) {
-    openSettingsModal();
-    showToast('請先設定 Gemini API Key');
-    return;
-  }
-
-  if (isRecordingAudio && mediaRecorder) {
-    mediaRecorder.stop();
-    return;
-  }
-
-  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-    showToast('此瀏覽器不支援錄音，請改用鍵盤麥克風聽寫');
-    return;
-  }
-
-  try {
-    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-    const candidates = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg'];
-    const supported = candidates.find(m => window.MediaRecorder && MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m)) || '';
-    mediaRecorder = supported ? new MediaRecorder(stream, { mimeType: supported }) : new MediaRecorder(stream);
-    audioChunks = [];
-
-    mediaRecorder.ondataavailable = (e) => {
-      if (e.data && e.data.size > 0) audioChunks.push(e.data);
-    };
-
-    mediaRecorder.onstop = async () => {
-      isRecordingAudio = false;
-      btn.classList.remove('recording');
-      btn.textContent = '⏳ Gemini 聽取分析中...';
-      btn.disabled = true;
-      stream.getTracks().forEach(t => t.stop());
-
-      try {
-        const rawMime = (mediaRecorder.mimeType || 'audio/webm').split(';')[0];
-        const blob = new Blob(audioChunks, { type: rawMime });
-        const base64Audio = await blobToBase64(blob);
-
-        const priorContents = buildHistoryContents();
-        priorContents.push({
-          role: 'user',
-          parts: [
-            { text: 'Listen to my spoken English response in this audio clip. First transcribe what I said into "userTranscript", give a brief "coachTip" if my phrasing/structure can be sharper, and reply in character in "managerReply".' },
-            { inlineData: { mimeType: rawMime, data: base64Audio } }
-          ]
-        });
-
-        const res = await callGemini({
-          systemInstruction: buildRoleplaySystemPrompt(),
-          contents: priorContents,
-          jsonSchema: TURN_JSON_SCHEMA
-        });
-
-        const spokenText = (res.userTranscript || '').trim() || '(語音訊息已傳送)';
-        chatHistory.push({ role: 'user', text: spokenText });
-        chatHistory.push({ role: 'model', text: res.managerReply, coachTip: res.coachTip || '', revealed: false });
-        renderChatLog();
-        speakEnglish(res.managerReply);
-      } catch (err) {
-        showToast(err.message);
-      } finally {
-        btn.disabled = false;
-        btn.textContent = '🎙️ 點一下錄音直傳 Gemini';
+  if (state.lowBattery) {
+    return [
+      {
+        slot: 'fb',
+        icon: '⚡',
+        stepLabel: '今晚加班保底 · 5 分鐘',
+        duration: '5 分鐘',
+        title: '低電量不斷鏈：2 分鐘隨口講英文',
+        desc: '不用看長文！直接跟 AI 隨口講 2 分鐘今天忙的一件事或學到的一個詞，自動改寫即打卡收工。',
+        action: () => openVoicePlayer({
+          stage: 'fb',
+          topic: 'Casual 2-Minute Daily Work or Study Check-in',
+          persona: 'clear international English examiner & encouraging coach',
+          blind: false,
+          timerSec: 0,
+          title: '⚡ 5 分鐘加班保底口說'
+        }, 'fb')
       }
-    };
-
-    mediaRecorder.start();
-    isRecordingAudio = true;
-    btn.classList.add('recording');
-    btn.textContent = '⏹ 講完點此送出（錄音中...）';
-  } catch (err) {
-    showToast('無法開啟麥克風權限：' + err.message);
-  }
-}
-
-function startWebSpeechToText() {
-  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (!SR) {
-    showToast('建議直接點左側「🎙️ 錄音直傳 Gemini」或用手機鍵盤麥克風！');
-    return;
-  }
-  const btn = document.getElementById('speechToTextBtn');
-  const rec = new SR();
-  rec.lang = 'en-US';
-  rec.interimResults = false;
-  btn.textContent = '👂 請說英文...';
-  rec.onresult = (e) => {
-    const transcript = e.results?.[0]?.[0]?.transcript || '';
-    if (transcript) {
-      document.getElementById('chatTextInput').value = transcript;
-    }
-  };
-  rec.onerror = () => showToast('語音辨識未偵測到聲音，可改用左側錄音直傳');
-  rec.onend = () => { btn.textContent = '🗣️ 語音轉文字輸入'; };
-  rec.start();
-}
-
-async function finishAndSummarizeSession() {
-  const userTurns = chatHistory.filter(m => m.role === 'user');
-  if (userTurns.length === 0) {
-    showToast('請先至少進行 1 輪英文對話再整理重點喔！');
-    return;
+    ];
   }
 
-  const btn = document.getElementById('finishAndSummarizeBtn');
-  btn.disabled = true;
-  btn.textContent = '✨ 正在萃取 3 重點存入字卡...';
+  const rPool = isToeicStage ? ROTATING_READER_POOL.toeic : ROTATING_READER_POOL.vendor;
+  const rPick = rPool[Math.abs(daySeed) % rPool.length];
 
-  const summarySchema = {
-    type: 'OBJECT',
-    properties: {
-      upgrades: {
-        type: 'ARRAY',
-        items: {
-          type: 'OBJECT',
-          properties: {
-            original: { type: 'STRING' },
-            upgraded: { type: 'STRING' },
-            reasonZh: { type: 'STRING' }
-          },
-          required: ['original', 'upgraded', 'reasonZh']
-        }
-      },
-      newCards: {
-        type: 'ARRAY',
-        items: {
-          type: 'OBJECT',
-          properties: {
-            term: { type: 'STRING' },
-            zh: { type: 'STRING' },
-            ex: { type: 'STRING' }
-          },
-          required: ['term', 'zh', 'ex']
-        }
-      }
+  const vPool = isToeicStage
+    ? ROTATING_VOICE_POOL.toeic
+    : (state.phase === '3' ? ROTATING_VOICE_POOL.stage3 : ROTATING_VOICE_POOL.stage4);
+  const vPick = vPool[Math.abs(daySeed) % vPool.length];
+
+  const unmasteredCount = getAllCards().filter(c => !state.masteredIds[c.id]).length;
+
+  return [
+    {
+      slot: 'read',
+      icon: '☀️',
+      stepLabel: 'Step 1 of 3 · 白天空檔',
+      duration: '6 分鐘',
+      title: rPick.label,
+      desc: rPick.sub,
+      action: () => openReaderPlayer(rPick.key, 'read', false)
     },
-    required: ['upgrades', 'newCards']
-  };
-
-  const transcriptText = chatHistory.map(m => `${m.role === 'user' ? 'Engineer' : 'Manager'}: ${m.text}`).join('\n');
-
-  try {
-    const res = await callGemini({
-      contents: [{
-        role: 'user',
-        parts: [{
-          text: `Review my semiconductor English voice practice transcript below:\n\n${transcriptText}\n\n` +
-            `1. Pick up to 3 sentences from "Engineer" and upgrade them into crisp, natural foreign-vendor engineering English (explain why in Traditional Chinese in reasonZh).\n` +
-            `2. Extract 3 high-value semiconductor equipment, troubleshooting, or con-call phrases from this session as flashcards (zh in Traditional Chinese, ex as a 1-line practical fab sentence).`
-        }]
-      }],
-      jsonSchema: summarySchema
-    });
-
-    const today = new Date().toISOString().slice(0, 10);
-    (res.upgrades || []).forEach(u => {
-      state.upgradeNotes.unshift({
-        date: today,
-        original: u.original,
-        upgraded: u.upgraded,
-        reasonZh: u.reasonZh
-      });
-    });
-    state.upgradeNotes = state.upgradeNotes.slice(0, 30);
-
-    (res.newCards || []).forEach((c, idx) => {
-      const exists = getAllCards().some(existing => existing.term.toLowerCase() === c.term.toLowerCase());
-      if (!exists) {
-        state.customCards.unshift({
-          id: 'ai_' + Date.now() + '_' + idx,
-          cat: 'ai',
-          term: c.term,
-          zh: c.zh,
-          ex: c.ex
-        });
-      }
-    });
-
-    saveState();
-    currentCardFilter = 'ai';
-    renderCardsView();
-    switchView('cards');
-    showToast('🎉 已自動整理 3 句升級講法＋3 張新字卡！');
-  } catch (err) {
-    showToast(err.message);
-  } finally {
-    btn.disabled = false;
-    btn.textContent = '✨ 結束並自動抓 3 重點存字卡';
-  }
+    {
+      slot: 'cards',
+      icon: '⚡',
+      stepLabel: 'Step 2 of 3 · 下午零碎',
+      duration: '3 分鐘',
+      title: isToeicStage ? '快刷 10 張多益 900+ 同義替換字卡' : '快刷 10 張半導體與會議攻防字卡',
+      desc: `目前待熟記 ${unmasteredCount} 張 · 單手點擊翻面即完成`,
+      action: () => openFlipDeckPlayer('cards')
+    },
+    {
+      slot: 'voice',
+      icon: '🌙',
+      stepLabel: 'Step 3 of 3 · 睡前獨處',
+      duration: '12 分鐘',
+      title: vPick.label,
+      desc: vPick.sub,
+      action: () => openVoicePlayer({
+        stage: vPick.stage,
+        topic: vPick.topic,
+        persona: vPick.persona,
+        blind: vPick.blind,
+        timerSec: vPick.timerSec,
+        title: vPick.label
+      }, 'voice')
+    }
+  ];
 }
 
-/* -------------------- View 3: Daytime TOEIC 900+ & Semiconductor Reader -------------------- */
+/* -------------------- Rendering Main 3 Tabs & Header -------------------- */
 
-let selectedQuizAnswers = {}; // { [qIdx]: chosenOptionIdx }
+function applyTheme() {
+  document.documentElement.setAttribute('data-theme', state.theme || 'dark');
+}
 
-function renderReaderView() {
-  const art = state.currentArticle || DEFAULT_ARTICLE;
-  document.getElementById('articleTopicBadge').textContent = art.topicBadge || 'AI 客製題組／短文';
-  document.getElementById('articleTitle').textContent = art.title;
-  document.getElementById('articleBody').textContent = art.body;
-  document.getElementById('articleTakeaway').textContent = art.takeawayZh;
+function renderHeader() {
+  const meta = STAGES_META[state.phase] || STAGES_META['1'];
+  document.getElementById('stagePillText').textContent = meta.shortLabel;
+  document.getElementById('streakCount').textContent = state.streak || 0;
 
-  // Render Interactive Quizzes
-  const quizSection = document.getElementById('articleQuizSection');
-  const quizList = document.getElementById('articleQuizList');
-  const quizzes = Array.isArray(art.quizzes) && art.quizzes.length > 0 ? art.quizzes : (DEFAULT_ARTICLE.quizzes || []);
+  const missingKeyPill = document.getElementById('missingKeyPill');
+  missingKeyPill.classList.toggle('hidden', !!getApiKey());
+}
 
-  if (quizSection && quizList) {
-    quizSection.style.display = quizzes.length > 0 ? 'block' : 'none';
-    quizList.innerHTML = quizzes.map((qz, qIdx) => {
-      const picked = selectedQuizAnswers[qIdx];
-      const answered = typeof picked === 'number';
-      return `
-        <div class="quiz-card">
-          <div class="quiz-q">${escapeHtml(qz.q)}</div>
-          <div class="quiz-opts">
-            ${(qz.options || []).map((opt, oIdx) => {
-              let cls = 'quiz-opt';
-              if (answered) {
-                if (oIdx === qz.answerIdx) cls += ' correct';
-                else if (oIdx === picked) cls += ' wrong';
-              }
-              return `<button type="button" class="${cls}" data-qidx="${qIdx}" data-oidx="${oIdx}">${escapeHtml(opt)}</button>`;
-            }).join('')}
-          </div>
-          ${answered ? `<div class="quiz-exp">${picked === qz.answerIdx ? '✅ 答對了！' : '❌ 再看一眼解析：'} ${escapeHtml(qz.expZh || '')}</div>` : ''}
+function switchTab(tabName) {
+  activeTab = tabName;
+  document.querySelectorAll('.tab-view').forEach(el => el.classList.remove('active'));
+  const view = document.getElementById('view-' + tabName);
+  if (view) view.classList.add('active');
+
+  document.querySelectorAll('.nav-item').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.tab === tabName);
+  });
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function renderTodayTab() {
+  const missions = getDailyMissions();
+  const doneCount = missions.filter(m => !!state.doneSteps[m.slot]).length;
+  const hour = new Date().getHours();
+  const greetPrefix = hour < 12 ? '早安' : (hour < 18 ? '午安' : '晚安');
+
+  document.getElementById('greetingTitle').textContent = state.lowBattery
+    ? `${greetPrefix}，今晚開啟保底模式`
+    : `${greetPrefix}，今日進度 ${doneCount} / ${missions.length}`;
+
+  const saverBtn = document.getElementById('lowBatteryToggleBtn');
+  saverBtn.classList.toggle('active', !!state.lowBattery);
+  saverBtn.textContent = state.lowBattery ? '⚡ 保底開啟中' : '⚡ 5m 保底';
+
+  // Pick next incomplete mission as Hero (or last if all done)
+  const nextMission = missions.find(m => !state.doneSteps[m.slot]) || missions[0];
+  const allCompleted = doneCount === missions.length;
+
+  const badgeEl = document.getElementById('heroStepBadge');
+  badgeEl.className = allCompleted ? 'tag tag-ok' : (state.lowBattery ? 'tag tag-amber' : 'tag');
+  badgeEl.textContent = allCompleted ? '🎉 今日目標已全數達成！' : nextMission.stepLabel;
+
+  document.getElementById('heroDurationLabel').textContent = nextMission.duration;
+  document.getElementById('heroMissionTitle').textContent = nextMission.title;
+  document.getElementById('heroMissionDesc').textContent = nextMission.desc;
+
+  const startBtn = document.getElementById('heroStartBtn');
+  startBtn.textContent = allCompleted ? '▶ 再練一輪加分題' : '▶ 立即開始練習';
+  startBtn.onclick = () => nextMission.action();
+
+  const pathEl = document.getElementById('dailyPathList');
+  pathEl.innerHTML = missions.map(m => {
+    const isDone = !!state.doneSteps[m.slot];
+    const isCurrent = !isDone && m.slot === nextMission.slot;
+    return `
+      <button type="button" class="path-step ${isDone ? 'done' : ''} ${isCurrent ? 'current' : ''}" data-slot="${m.slot}">
+        <div class="step-badge-circle">${isDone ? '✓' : m.icon}</div>
+        <div class="step-info">
+          <div class="step-title">${escapeHtml(m.title)}</div>
+          <div class="step-meta">${escapeHtml(m.duration)} · ${isDone ? '已完成' : '點此直接開始'}</div>
         </div>
-      `;
-    }).join('');
-  }
+        <span class="step-arrow">›</span>
+      </button>
+    `;
+  }).join('');
 
-  const termsEl = document.getElementById('articleTermsList');
-  termsEl.innerHTML = (art.terms || []).map((t, idx) => `
-    <div class="term-row">
-      <div>
-        <strong style="font-size:0.86rem;">${escapeHtml(t.term)}</strong>
-        <div class="slot-desc">${escapeHtml(t.zh)}</div>
-        <div style="font-family:var(--font-mono); font-size:0.76rem; margin-top:4px; color:var(--text-secondary);">"${escapeHtml(t.ex)}"</div>
-      </div>
-      <button type="button" class="btn btn-soft btn-sm save-article-term-btn" data-idx="${idx}" style="flex-shrink:0;">＋存字卡</button>
-    </div>
-  `).join('');
+  pathEl.querySelectorAll('.path-step').forEach((btn, idx) => {
+    btn.onclick = () => missions[idx].action();
+  });
 }
 
-async function generateDailyArticle() {
-  const topic = document.getElementById('readerTopicSelect').value;
-  const btn = document.getElementById('generateArticleBtn');
-  btn.disabled = true;
-  btn.textContent = '✨ Gemini 出題與撰寫中...';
+function renderPracticeTab() {
+  document.querySelectorAll('#practiceFilterChips .filter-chip').forEach(c => {
+    c.classList.toggle('active', c.dataset.pcat === practiceCat);
+  });
 
-  const articleSchema = {
+  const items = SCENARIO_LIBRARY.filter(item => practiceCat === 'all' || item.cat === practiceCat);
+  const grid = document.getElementById('scenarioGrid');
+
+  grid.innerHTML = items.map(item => {
+    if (item.type === 'link') {
+      return `
+        <a href="${escapeHtml(item.url)}" target="_blank" rel="noopener" class="scenario-card">
+          <div>
+            <span class="tag">${escapeHtml(item.badge)}</span>
+            <h3 class="scenario-title">${escapeHtml(item.title)}</h3>
+            <p class="scenario-sub">${escapeHtml(item.sub)}</p>
+          </div>
+          <span style="font-size:0.8rem; font-weight:700; color:var(--brand-primary);">前往外部觀看 ↗</span>
+        </a>
+      `;
+    }
+    return `
+      <button type="button" class="scenario-card" data-scid="${item.id}">
+        <div>
+          <span class="tag ${item.cat === 'exam' ? 'tag-amber' : ''}">${escapeHtml(item.badge)}</span>
+          <h3 class="scenario-title">${escapeHtml(item.title)}</h3>
+          <p class="scenario-sub">${escapeHtml(item.sub)}</p>
+        </div>
+        <span style="font-size:0.8rem; font-weight:700; color:var(--brand-primary);">▶ 點擊開始練習</span>
+      </button>
+    `;
+  }).join('');
+
+  grid.querySelectorAll('button[data-scid]').forEach(btn => {
+    btn.onclick = () => {
+      const sc = SCENARIO_LIBRARY.find(x => x.id === btn.dataset.scid);
+      if (!sc) return;
+      if (sc.type === 'reader') {
+        openReaderPlayer(sc.readerKey, 'read', true);
+      } else if (sc.type === 'voice') {
+        openVoicePlayer({
+          stage: sc.stage,
+          topic: sc.topic,
+          persona: sc.persona,
+          blind: sc.blind,
+          timerSec: sc.timerSec,
+          title: sc.title
+        }, 'voice');
+      }
+    };
+  });
+}
+
+function getAllCards() {
+  return [...(state.customCards || []), ...BUILTIN_CARDS];
+}
+
+function renderReviewTab() {
+  const all = getAllCards();
+  const unmastered = all.filter(c => !state.masteredIds[c.id]).length;
+  const mastered = all.length - unmastered;
+  document.getElementById('deckStatsLabel').textContent = `待熟記 ${unmastered} 張 · 已掌握 ${mastered} 張`;
+
+  document.querySelectorAll('#vocabFilterChips .filter-chip').forEach(c => {
+    c.classList.toggle('active', c.dataset.vcat === vocabCat);
+  });
+
+  const catNames = { toeic: '🎯 多益 900+', semi: '設備製程', rca: '異常排查', concall: '會議攻防', ai: '✨ AI 新增' };
+  const filtered = all.filter(c => vocabCat === 'all' || c.cat === vocabCat);
+
+  const listEl = document.getElementById('vocabCompactList');
+  listEl.innerHTML = filtered.map(c => {
+    const exp = !!expandedVocabIds[c.id];
+    const isDone = !!state.masteredIds[c.id];
+    return `
+      <div class="vocab-row" data-vid="${c.id}">
+        <div class="vocab-row-top">
+          <div style="min-width:0;">
+            <span class="tag ${c.cat === 'ai' ? 'tag-amber' : ''}" style="margin-bottom:4px;">${catNames[c.cat] || '實戰詞彙'}</span>
+            <div class="vocab-term">${escapeHtml(c.term)}</div>
+            <div class="vocab-zh">${escapeHtml(c.zh)}</div>
+          </div>
+          <div style="display:flex; gap:6px; flex-shrink:0;">
+            <button type="button" class="icon-circle-btn speak-vocab-btn" data-text="${escapeHtml(c.ex)}" aria-label="朗讀例句">🔊</button>
+            <button type="button" class="btn ${isDone ? 'btn-soft' : 'btn-secondary'} btn-sm toggle-master-btn" data-id="${c.id}">
+              ${isDone ? '已熟 ✓' : '待練'}
+            </button>
+          </div>
+        </div>
+        ${exp ? `<div class="vocab-ex">"${escapeHtml(c.ex)}"</div>` : ''}
+      </div>
+    `;
+  }).join('');
+
+  const upgEl = document.getElementById('upgradesSegmentPanel');
+  if (!state.upgradeNotes || state.upgradeNotes.length === 0) {
+    upgEl.innerHTML = `
+      <div class="hero-card" style="text-align:center; box-shadow:none;">
+        <p class="hero-desc">尚無口說升級紀錄。完成任一場 AI 口說練習並點選「✨ 結束並存 3 重點」，系統會自動把你的句子改寫為外商工程師道地講法存進這裡！</p>
+      </div>
+    `;
+  } else {
+    upgEl.innerHTML = state.upgradeNotes.map(n => `
+      <div class="upgrade-card">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <span style="font-size:0.74rem; color:var(--text-muted);">${escapeHtml(n.date || '')}</span>
+          <button type="button" class="btn btn-soft btn-sm speak-upg-btn" data-text="${escapeHtml(n.upgraded)}" style="min-height:28px; padding:3px 9px;">🔊 聽道地講法</button>
+        </div>
+        <div style="font-size:0.83rem; color:var(--text-secondary);">❌ 原句：${escapeHtml(n.original)}</div>
+        <div style="font-size:0.92rem; font-weight:700; color:var(--brand-primary);">✅ 升級：${escapeHtml(n.upgraded)}</div>
+        <div style="font-size:0.78rem; color:var(--text-secondary);">💡 ${escapeHtml(n.reasonZh)}</div>
+      </div>
+    `).join('');
+  }
+}
+
+/* ==========================================================================
+   FULL-SCREEN PRACTICE PLAYER (#playerOverlay)
+   ========================================================================== */
+
+function openOverlayShell() {
+  player.open = true;
+  document.body.classList.add('player-open');
+  document.getElementById('playerOverlay').classList.add('open');
+}
+
+function closePlayer() {
+  stopSpeaking();
+  clearPlayerTimers();
+  if (isRecordingAudio && mediaRecorder) {
+    try { mediaRecorder.stop(); } catch (_) {}
+  }
+  player.open = false;
+  document.body.classList.remove('player-open');
+  document.getElementById('playerOverlay').classList.remove('open');
+}
+
+function clearPlayerTimers() {
+  if (player.clockId) {
+    clearInterval(player.clockId);
+    player.clockId = null;
+  }
+  if (recTimerId) {
+    clearInterval(recTimerId);
+    recTimerId = null;
+  }
+}
+
+/* -------------------- Mode A: Santa TOEIC Step-by-Step Reader & Quiz -------------------- */
+
+async function openReaderPlayer(readerKey, missionSlot = 'read', forceNew = false) {
+  player.mode = 'reader';
+  player.readerKey = readerKey;
+  player.missionSlot = missionSlot;
+  player.stepIdx = 0;
+  player.quizAnswers = {};
+  player.peekOpen = false;
+  openOverlayShell();
+
+  const todayKey = `${getTodayStr()}_${readerKey}`;
+
+  // Use today's cached AI passage unless forceNew is requested
+  if (!forceNew && state.cachedDailyPassage && state.cachedDailyPassage.dateKey === todayKey) {
+    player.passage = state.cachedDailyPassage.data;
+    player.loading = false;
+    renderReaderStep();
+    return;
+  }
+
+  // If user has API Key, auto-generate fresh daily non-repeating questions!
+  if (getApiKey()) {
+    await generateFreshPassageInPlayer(readerKey, todayKey);
+  } else {
+    // Instant zero-key fallback so new users never hit a wall
+    player.passage = readerKey.startsWith('TOEIC') ? OFFLINE_PASSAGES.TOEIC_P5 : OFFLINE_PASSAGES.SEMI_BRIEF;
+    player.loading = false;
+    renderReaderStep();
+  }
+}
+
+async function generateFreshPassageInPlayer(readerKey, todayKey) {
+  player.loading = true;
+  renderReaderStep();
+
+  const schema = {
     type: 'OBJECT',
     properties: {
       title: { type: 'STRING' },
-      body: { type: 'STRING', description: 'Reading passage, email pair, or contextual notes (~160-200 words) separated by \\n\\n.' },
-      takeawayZh: { type: 'STRING', description: 'Traditional Chinese key grammar/paraphrasing/engineering summary starting with 💡.' },
+      body: { type: 'STRING' },
+      takeawayZh: { type: 'STRING' },
       quizzes: {
         type: 'ARRAY',
         items: {
@@ -901,8 +750,8 @@ async function generateDailyArticle() {
           properties: {
             q: { type: 'STRING' },
             options: { type: 'ARRAY', items: { type: 'STRING' } },
-            answerIdx: { type: 'INTEGER', description: '0-based index (0 to 3) of the correct option.' },
-            expZh: { type: 'STRING', description: 'Concise Traditional Chinese explanation highlighting the TOEIC trap or paraphrasing clue.' }
+            answerIdx: { type: 'INTEGER' },
+            expZh: { type: 'STRING' }
           },
           required: ['q', 'options', 'answerIdx', 'expZh']
         }
@@ -923,120 +772,862 @@ async function generateDailyArticle() {
     required: ['title', 'body', 'takeawayZh', 'quizzes', 'terms']
   };
 
-  let promptInstruction = '';
-  let badgeLabel = '✨ Gemini 即時生成短文';
+  const avoidStr = (state.recentTopics || []).slice(0, 8).join('; ');
+  const avoidClause = avoidStr ? ` Ensure fresh variety and avoid repeating these recent titles/angles: [${avoidStr}].` : '';
 
-  if (topic === 'TOEIC_P5') {
-    badgeLabel = '🎯 多益 900+ Part 5 秒殺特訓';
-    promptInstruction = `Create a high-scoring New TOEIC 900+ Gold Certificate drill set set in a tech manufacturing / equipment company context for an engineer who previously scored 850. In "body", write a short 100-word workplace memo providing context. In "quizzes", generate 3 authentic, challenging TOEIC Part 5 incomplete-sentence questions (testing part-of-speech speed solving, conjunctions vs prepositions like despite/although, or precise business collocations) with 4 options labeled (A)-(D), exact 0-3 answerIdx, and Traditional Chinese speed-solving explanations. Include 3 high-frequency TOEIC paraphrasing pairs in "terms".`;
-  } else if (topic === 'TOEIC_P7') {
-    badgeLabel = '🎯 多益 900+ Part 7 雙篇閱讀';
-    promptInstruction = `Create an authentic New TOEIC Part 7 Double-Passage set (e.g., Email 1: Factory equipment maintenance/order issue + Email 2: Vendor response with schedule/invoice update, ~190 words total in "body"). In "quizzes", create 2 high-difficulty TOEIC 900+ questions requiring cross-referencing between both texts and synonym paraphrasing, with 4 options (A)-(D) and Traditional Chinese explanations. Include 3 paraphrasing pairs in "terms".`;
-  } else if (topic === 'VENDOR_TEST') {
-    badgeLabel = '🧪 外商適性英檢（領思 Linguaskill 風格）';
-    promptInstruction = `Create a Cambridge Linguaskill / corporate English assessment reading & cloze passage (~170 words in "body") set in a global semiconductor vendor environment (project alignment, safety audit, or customer escalation). Include 2 nuanced multiple-choice questions testing tone, subtle collocations, and detail accuracy, plus 3 workplace expressions in "terms".`;
+  let prompt = '';
+  let badge = '✨ AI 今日專屬出題';
+
+  if (readerKey === 'TOEIC_P5') {
+    badge = '🎯 多益 900+ Part 5 秒殺特訓';
+    prompt = `Generate a fresh New TOEIC 900+ Gold Certificate drill set in a tech/manufacturing workplace context (date seed: ${Date.now()}).${avoidClause} In "body", write a crisp 95-word internal notice or email. In "quizzes", create 3 challenging Part 5 incomplete-sentence questions (testing part-of-speech 5-second solving, conjunction vs preposition traps, or advanced business collocations) with 4 options labeled (A)-(D), exact 0-3 answerIdx, and Traditional Chinese speed-solving tips in expZh. Put key grammar summary in takeawayZh (starting with 💡) and 3 TOEIC paraphrasing pairs in "terms".`;
+  } else if (readerKey === 'TOEIC_P7') {
+    badge = '🎯 多益 900+ Part 7 雙篇閱讀';
+    prompt = `Generate a fresh New TOEIC Part 7 Double-Passage set (~185 words total in "body", e.g. Email 1 + Email 2 / Schedule) in a global electronics or equipment company.${avoidClause} In "quizzes", write 2 high-scoring questions requiring cross-referencing both passages and synonym paraphrasing, 4 options (A)-(D), exact 0-3 answerIdx, and Traditional Chinese explanations. Include takeawayZh (starting with 💡) and 3 paraphrasing pairs in "terms".`;
+  } else if (readerKey === 'VENDOR_TEST') {
+    badge = '🧪 外商適性英檢（領思風格）';
+    prompt = `Generate a corporate Cambridge Linguaskill / foreign vendor English reading & cloze passage (~165 words in "body") set in a semiconductor vendor workplace.${avoidClause} Include 2 nuanced multiple-choice questions (4 options A-D), Traditional Chinese takeawayZh, and 3 workplace phrases in "terms".`;
   } else {
-    badgeLabel = '🔬 半導體外商技術精讀';
-    promptInstruction = `Write a crisp, high-value 180-word semiconductor engineering mini-article on "${topic}" written like an ASML / Applied Materials / Lam Research technical brief for an engineer with TOEIC 850+ foundation new to fabs. Include 3 short paragraphs, a Traditional Chinese engineering takeaway, 2 reading comprehension / troubleshooting check questions (4 options A-D), and 3 essential domain terms.`;
+    badge = '🔬 半導體外商技術精讀';
+    prompt = `Write a crisp 175-word semiconductor equipment brief on "${readerKey}" in authentic ASML / Applied Materials / Lam Research engineering style for a STEM engineer new to fabs.${avoidClause} Include 2 multiple-choice comprehension questions (4 options A-D), Traditional Chinese engineering takeawayZh (starting with 💡), and 3 essential fab terms in "terms".`;
   }
 
   try {
     const res = await callGemini({
-      contents: [{ role: 'user', parts: [{ text: promptInstruction }] }],
-      jsonSchema: articleSchema
+      contents: [{ role: 'user', parts: [{ text: prompt }] }],
+      jsonSchema: schema
     });
 
-    selectedQuizAnswers = {};
-    state.currentArticle = {
-      topicBadge: badgeLabel,
+    const data = {
+      topicBadge: badge,
       title: res.title,
       body: res.body,
       takeawayZh: res.takeawayZh,
       quizzes: (res.quizzes || []).slice(0, 3),
       terms: (res.terms || []).slice(0, 3)
     };
+
+    state.recentTopics = [res.title, ...(state.recentTopics || [])].slice(0, 15);
+    state.cachedDailyPassage = { dateKey: todayKey, data };
     saveState();
-    renderReaderView();
-    showToast('今日專屬題組與短文已生成！');
+    player.passage = data;
   } catch (err) {
     showToast(err.message);
+    player.passage = readerKey.startsWith('TOEIC') ? OFFLINE_PASSAGES.TOEIC_P5 : OFFLINE_PASSAGES.SEMI_BRIEF;
+  } finally {
+    player.loading = false;
+    renderReaderStep();
+  }
+}
+
+function renderReaderStep() {
+  const stageEl = document.getElementById('playerStage');
+  const dockEl = document.getElementById('playerDockInner');
+  const utilBtn = document.getElementById('playerUtilityBtn');
+
+  if (player.loading) {
+    document.getElementById('playerProgressFill').style.width = '15%';
+    document.getElementById('playerStepLabel').textContent = 'AI 即時命題中...';
+    utilBtn.style.display = 'none';
+    stageEl.innerHTML = `
+      <div class="passage-sheet" style="text-align:center; padding:42px 20px;">
+        <div style="font-size:2rem; margin-bottom:10px;">✨</div>
+        <h3 style="margin:0 0 6px; font-size:1.05rem;">正在為你生成今日不重複新題組...</h3>
+        <p style="margin:0; font-size:0.84rem; color:var(--text-secondary);">自動避開近期考點，約需 2–4 秒</p>
+      </div>
+    `;
+    dockEl.innerHTML = `<button type="button" class="btn btn-secondary btn-block" disabled>請稍候...</button>`;
+    return;
+  }
+
+  const art = player.passage || OFFLINE_PASSAGES.TOEIC_P5;
+  const quizzes = art.quizzes || [];
+  const totalSteps = quizzes.length + 2; // 0: Passage, 1..Q: Quizzes, Q+1: Harvest
+  const pct = Math.round(((player.stepIdx + 1) / totalSteps) * 100);
+
+  document.getElementById('playerProgressFill').style.width = `${pct}%`;
+  document.getElementById('playerStepLabel').textContent = `步驟 ${player.stepIdx + 1} / ${totalSteps}`;
+
+  utilBtn.style.display = 'inline-flex';
+  utilBtn.textContent = '🔊 朗讀';
+  utilBtn.onclick = () => speakEnglish(`${art.title}. ${art.body}`);
+
+  // STEP 0: Clean Passage Screen (Zero Spoilers!)
+  if (player.stepIdx === 0) {
+    stageEl.innerHTML = `
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+        <span class="tag">${escapeHtml(art.topicBadge)}</span>
+        <button id="regenPassageBtn" type="button" class="shuffle-link">🔄 換一題新文章</button>
+      </div>
+      <div class="passage-sheet">
+        <h2 style="margin:0 0 12px; font-size:1.08rem; line-height:1.4;">${escapeHtml(art.title)}</h2>
+        <div class="passage-text">${escapeHtml(art.body)}</div>
+      </div>
+    `;
+    document.getElementById('regenPassageBtn').onclick = () => {
+      if (!getApiKey()) {
+        openSettingsModal();
+        showToast('連結免費 Gemini API Key 即可無限生成新題！');
+        return;
+      }
+      openReaderPlayer(player.readerKey, player.missionSlot, true);
+    };
+    dockEl.innerHTML = `
+      <button id="toQuizStepBtn" type="button" class="btn btn-primary btn-block">
+        開始作答（共 ${quizzes.length} 題） →
+      </button>
+    `;
+    document.getElementById('toQuizStepBtn').onclick = () => {
+      stopSpeaking();
+      player.stepIdx = 1;
+      stageEl.scrollTop = 0;
+      renderReaderStep();
+    };
+    return;
+  }
+
+  // STEPS 1..Q: 1 Question Per Screen (Santa TOEIC Flow)
+  if (player.stepIdx >= 1 && player.stepIdx <= quizzes.length) {
+    const qIdx = player.stepIdx - 1;
+    const qz = quizzes[qIdx];
+    const picked = player.quizAnswers[qIdx];
+    const answered = typeof picked === 'number';
+
+    stageEl.innerHTML = `
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <span class="tag">第 ${qIdx + 1} / ${quizzes.length} 題</span>
+        <button id="togglePeekBtn" type="button" class="btn btn-secondary btn-sm">
+          ${player.peekOpen ? '▲ 收起原文' : '📄 查看原文'}
+        </button>
+      </div>
+      ${player.peekOpen ? `<div class="peek-passage-box">${escapeHtml(art.body)}</div>` : ''}
+      <div class="mc-question">${escapeHtml(qz.q)}</div>
+      <div class="mc-options">
+        ${(qz.options || []).map((opt, oIdx) => {
+          let cls = 'mc-opt-btn';
+          if (answered) {
+            if (oIdx === qz.answerIdx) cls += ' correct';
+            else if (oIdx === picked) cls += ' wrong';
+          }
+          return `<button type="button" class="${cls}" data-oidx="${oIdx}">${escapeHtml(opt)}</button>`;
+        }).join('')}
+      </div>
+      ${answered ? `
+        <div class="explain-drawer">
+          <strong style="color:${picked === qz.answerIdx ? 'var(--status-ok)' : 'var(--status-danger)'};">
+            ${picked === qz.answerIdx ? '✅ 答對了！' : '❌ 差一點點！'}
+          </strong>
+          <div style="margin-top:4px; color:var(--text-secondary);">${escapeHtml(qz.expZh || '')}</div>
+        </div>
+      ` : ''}
+    `;
+
+    document.getElementById('togglePeekBtn').onclick = () => {
+      player.peekOpen = !player.peekOpen;
+      renderReaderStep();
+    };
+
+    stageEl.querySelectorAll('.mc-opt-btn').forEach(btn => {
+      btn.onclick = () => {
+        player.quizAnswers[qIdx] = Number(btn.dataset.oidx);
+        renderReaderStep();
+      };
+    });
+
+    const isLastQ = player.stepIdx === quizzes.length;
+    dockEl.innerHTML = `
+      <button id="nextQuizBtn" type="button" class="btn btn-primary btn-block" ${!answered ? 'disabled' : ''}>
+        ${!answered ? '請點選上方選項作答' : (isLastQ ? '查看奪金解析與必學單字 →' : '下一題 →')}
+      </button>
+    `;
+    document.getElementById('nextQuizBtn').onclick = () => {
+      player.peekOpen = false;
+      player.stepIdx++;
+      stageEl.scrollTop = 0;
+      renderReaderStep();
+    };
+    return;
+  }
+
+  // FINAL STEP: Key Takeaway & 1-Tap Term Harvest + Auto-Streak
+  stageEl.innerHTML = `
+    <span class="tag tag-ok">🎉 作答完成 · 重點收穫</span>
+    <div class="passage-sheet">
+      <div style="font-size:0.9rem; line-height:1.65;">${escapeHtml(art.takeawayZh)}</div>
+    </div>
+    <div class="section-label">本篇必學同義替換／術語（完成後自動收入字卡庫）</div>
+    <div style="display:flex; flex-direction:column; gap:8px;">
+      ${(art.terms || []).map(t => `
+        <div class="vocab-row" style="cursor:default;">
+          <div class="vocab-row-top">
+            <div>
+              <div class="vocab-term">${escapeHtml(t.term)}</div>
+              <div class="vocab-zh">${escapeHtml(t.zh)}</div>
+            </div>
+            <button type="button" class="icon-circle-btn speak-term-btn" data-text="${escapeHtml(t.ex)}">🔊</button>
+          </div>
+          <div class="vocab-ex">"${escapeHtml(t.ex)}"</div>
+        </div>
+      `).join('')}
+    </div>
+  `;
+
+  stageEl.querySelectorAll('.speak-term-btn').forEach(b => {
+    b.onclick = () => speakEnglish(b.dataset.text);
+  });
+
+  dockEl.innerHTML = `
+    <button id="finishReaderBtn" type="button" class="btn btn-primary btn-block">
+      🎉 一鍵收藏字卡並完成今日打卡
+    </button>
+  `;
+  document.getElementById('finishReaderBtn').onclick = () => {
+    (art.terms || []).forEach((t, idx) => {
+      const exists = getAllCards().some(c => c.term.toLowerCase() === t.term.toLowerCase());
+      if (!exists) {
+        state.customCards.unshift({
+          id: 'ai_' + Date.now() + '_' + idx,
+          cat: 'ai',
+          term: t.term,
+          zh: t.zh,
+          ex: t.ex
+        });
+      }
+    });
+    completeMissionAndStreak(player.missionSlot || 'read');
+    closePlayer();
+  };
+}
+
+/* -------------------- Mode B: Speak-Style AI Voice Call Player -------------------- */
+
+const VOICE_TURN_SCHEMA = {
+  type: 'OBJECT',
+  properties: {
+    userTranscript: { type: 'STRING' },
+    coachTip: { type: 'STRING' },
+    managerReply: { type: 'STRING' }
+  },
+  required: ['userTranscript', 'coachTip', 'managerReply']
+};
+
+function buildVoiceSystemPrompt(cfg) {
+  const directives = {
+    toeic_warmup: `Scenario: TOEIC 900+ Listening & Speaking Revival on "${cfg.topic}". Speak a realistic 2-3 sentence workplace announcement/voicemail, then ask 1 implied-meaning question or ask the user to summarize the schedule/action change in 1-2 sentences.`,
+    versant: `Scenario: Versant / Cambridge Linguaskill "Sentence Repeat" test on "${cfg.topic}". In "managerReply", output ONLY ONE natural 13-to-17-word workplace/engineering sentence for the user to repeat verbatim (no extra intro words). On subsequent turns, evaluate word-for-word accuracy in "coachTip" (Traditional Chinese) and output the next new sentence in "managerReply".`,
+    hirevue: `Scenario: Foreign semiconductor vendor HireVue 90-Second Timed Video Interview on "${cfg.topic}". Ask 1 realistic HireVue behavioral or troubleshooting question. Evaluate STAR/PREP conciseness in "coachTip" (Traditional Chinese + 1 upgraded power sentence) and ask 1 follow-up in "managerReply".`,
+    p1: `Scenario: 60-second structured semiconductor explanation on "${cfg.topic}". Push the user to explain using [Conclusion -> Mechanism -> Fab Impact] and ask 1 realistic what-if follow-up.`,
+    p2: `Scenario: Urgent Tool Down escalation call on "${cfg.topic}". Train the user to report in 4 steps: [Symptom & Impact -> Containment & Ruled Out -> Hypothesis -> Next Step & ETA].`,
+    p3: `Scenario: Tense cross-border con-call on "${cfg.topic}". Push the user (e.g., ask to skip chamber conditioning to save time) so they practice empathizing and pushing back firmly with SOP/yield risk.`,
+    p4: `Scenario: Foreign equipment vendor (ASML/AMAT/Lam/KLA) job interview for FSE/CSE/PE focusing on "${cfg.topic}". Probe STAR individual actions, root-cause verification, and safety discipline.`,
+    fb: `Scenario: Warm 5-minute overtime low-battery check-in. Ask the user to casually share 1 thing they worked on or learned today in 60 seconds, then encourage them warmly.`
+  };
+
+  return `You are acting as a ${cfg.persona}.\n${directives[cfg.stage] || directives.toeic_warmup}\n` +
+    `RULES:\n- Keep "managerReply" concise and natural (1 to 3 sentences max) like a real voice call.\n` +
+    `- Put 1 brief Traditional Chinese + upgraded English tip in "coachTip" when the user's phrasing can be improved (or "" on the opening turn).`;
+}
+
+function formatClock(sec) {
+  const m = Math.floor(sec / 60);
+  const s = sec % 60;
+  return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+}
+
+async function openVoicePlayer(cfg, missionSlot = 'voice') {
+  if (!getApiKey()) {
+    openSettingsModal();
+    showToast('請先連結免費 Gemini API Key 即可開啟語音通話！');
+    return;
+  }
+
+  player.mode = 'voice';
+  player.voiceCfg = cfg;
+  player.missionSlot = missionSlot;
+  player.chatHistory = [];
+  player.showTextInput = false;
+  player.elapsedSec = 0;
+  player.countdownSec = cfg.timerSec || 0;
+  state.blindListen = !!cfg.blind;
+  openOverlayShell();
+
+  clearPlayerTimers();
+  player.clockId = setInterval(() => {
+    player.elapsedSec++;
+    if (player.countdownSec > 0) {
+      player.countdownSec--;
+    }
+    updateVoiceHeaderClock();
+  }, 1000);
+
+  renderVoiceStage('⏳ 考官／主管正在撥入通話...');
+
+  try {
+    const res = await callGemini({
+      systemInstruction: buildVoiceSystemPrompt(cfg),
+      contents: [{ role: 'user', parts: [{ text: 'Start our call now with your opening prompt in character.' }] }],
+      jsonSchema: VOICE_TURN_SCHEMA
+    });
+    player.chatHistory.push({ role: 'model', text: res.managerReply, coachTip: '', revealed: false });
+    renderVoiceStage();
+    speakEnglish(res.managerReply);
+  } catch (err) {
+    showToast(err.message);
+    renderVoiceStage();
+  }
+}
+
+function updateVoiceHeaderClock() {
+  if (!player.open || player.mode !== 'voice') return;
+  const lbl = document.getElementById('playerStepLabel');
+  const fill = document.getElementById('playerProgressFill');
+  if (player.voiceCfg?.timerSec > 0) {
+    lbl.textContent = `🎥 HireVue 倒數 ${formatClock(player.countdownSec)}`;
+    const pct = ((player.voiceCfg.timerSec - player.countdownSec) / player.voiceCfg.timerSec) * 100;
+    fill.style.width = `${Math.min(100, Math.max(5, pct))}%`;
+  } else {
+    const userTurns = player.chatHistory.filter(m => m.role === 'user').length;
+    lbl.textContent = `通話 ${formatClock(player.elapsedSec)} · 已對答 ${userTurns} 輪`;
+    fill.style.width = `${Math.min(100, 20 + userTurns * 20)}%`;
+  }
+}
+
+function renderVoiceStage(statusHint = '') {
+  updateVoiceHeaderClock();
+  const utilBtn = document.getElementById('playerUtilityBtn');
+  utilBtn.style.display = 'inline-flex';
+  utilBtn.classList.toggle('active', !!state.blindListen);
+  utilBtn.textContent = state.blindListen ? '👂 盲測 ON' : '👂 盲測 OFF';
+  utilBtn.onclick = () => {
+    state.blindListen = !state.blindListen;
+    saveState();
+    renderVoiceStage();
+  };
+
+  const stageEl = document.getElementById('playerStage');
+  const dockEl = document.getElementById('playerDockInner');
+
+  if (player.chatHistory.length === 0) {
+    stageEl.innerHTML = `
+      <div class="call-persona-card">
+        <div>
+          <span class="tag">🎙️ 真人感語音對練</span>
+          <div style="font-weight:800; margin-top:4px;">${escapeHtml(player.voiceCfg?.title || 'AI 語音實戰')}</div>
+        </div>
+      </div>
+      <div class="passage-sheet" style="text-align:center; padding:36px 16px; color:var(--text-secondary);">
+        ${escapeHtml(statusHint || '點擊下方麥克風開始對話')}
+      </div>
+    `;
+  } else {
+    stageEl.innerHTML = `
+      <div class="call-persona-card">
+        <div style="font-size:0.84rem; font-weight:700;">${escapeHtml(player.voiceCfg?.title || '')}</div>
+      </div>
+      ${player.chatHistory.map((m, idx) => {
+        if (m.role === 'user') {
+          return `<div class="call-bubble-user">${escapeHtml(m.text)}</div>`;
+        }
+        const masked = state.blindListen && !m.revealed;
+        return `
+          <div style="display:flex; flex-direction:column; gap:8px;">
+            <div class="call-Bubble-ai">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+                <span style="font-size:0.74rem; font-weight:700; color:var(--text-muted);">AI 考官／外商主管</span>
+                <button type="button" class="btn btn-secondary btn-sm replay-ai-btn" data-idx="${idx}" style="min-height:28px; padding:3px 9px;">🔊 重聽</button>
+              </div>
+              ${masked
+                ? `<div class="blind-blur-box reveal-ai-btn" data-idx="${idx}">👂 純聽力盲測中（點擊偷看英文字幕）</div>`
+                : `<div>${escapeHtml(m.text)}</div>`
+              }
+            </div>
+            ${m.coachTip ? `<div class="coach-feedback-box">💡 教練即時微調：${escapeHtml(m.coachTip)}</div>` : ''}
+          </div>
+        `;
+      }).join('')}
+    `;
+
+    stageEl.querySelectorAll('.replay-ai-btn').forEach(b => {
+      b.onclick = () => {
+        const msg = player.chatHistory[Number(b.dataset.idx)];
+        if (msg) speakEnglish(msg.text);
+      };
+    });
+    stageEl.querySelectorAll('.reveal-ai-btn').forEach(b => {
+      b.onclick = () => {
+        const msg = player.chatHistory[Number(b.dataset.idx)];
+        if (msg) {
+          msg.revealed = true;
+          renderVoiceStage();
+        }
+      };
+    });
+    stageEl.scrollTop = stageEl.scrollHeight;
+  }
+
+  dockEl.innerHTML = `
+    ${player.showTextInput ? `
+      <div style="display:flex; gap:8px; margin-bottom:4px;">
+        <input id="voiceTextFallbackInput" type="text" class="input" placeholder="輸入英文或用鍵盤聽寫..." />
+        <button id="voiceTextSendBtn" type="button" class="btn btn-primary" style="flex-shrink:0;">送出</button>
+      </div>
+    ` : ''}
+    <button id="giantMicBtn" type="button" class="giant-mic-btn ${isRecordingAudio ? 'recording' : ''}">
+      ${isRecordingAudio ? `⏹ 說完點此送出 (${formatClock(recSec)})` : '🎙️ 點一下開始說英文'}
+    </button>
+    <div class="dock-sub-links">
+      <button id="toggleKeyboardBtn" type="button" class="shuffle-link">
+        ${player.showTextInput ? '隱藏鍵盤' : '⌨️ 不方便開口？改用打字'}
+      </button>
+      <button id="finishCallBtn" type="button" class="shuffle-link" style="color:var(--accent-amber); font-weight:700;">
+        ✨ 結束並存 3 句升級卡
+      </button>
+    </div>
+  `;
+
+  document.getElementById('giantMicBtn').onclick = toggleVoiceRecordingInPlayer;
+  document.getElementById('toggleKeyboardBtn').onclick = () => {
+    player.showTextInput = !player.showTextInput;
+    renderVoiceStage();
+  };
+  document.getElementById('finishCallBtn').onclick = finishVoiceCallAndExtract;
+
+  if (player.showTextInput) {
+    const inp = document.getElementById('voiceTextFallbackInput');
+    const sBtn = document.getElementById('voiceTextSendBtn');
+    const submit = () => sendVoiceTextTurn(inp.value);
+    sBtn.onclick = submit;
+    inp.onkeydown = (e) => {
+      if (e.key === 'Enter' && !e.isComposing) {
+        e.preventDefault();
+        submit();
+      }
+    };
+  }
+}
+
+async function sendVoiceTextTurn(text) {
+  const clean = (text || '').trim();
+  if (!clean) return;
+  stopSpeaking();
+  player.chatHistory.push({ role: 'user', text: clean });
+  if (player.voiceCfg?.timerSec > 0) player.countdownSec = player.voiceCfg.timerSec;
+  renderVoiceStage();
+
+  const micBtn = document.getElementById('giantMicBtn');
+  if (micBtn) {
+    micBtn.disabled = true;
+    micBtn.textContent = '⏳ 考官分析與回覆中...';
+  }
+
+  try {
+    const contents = player.chatHistory.map(m => ({
+      role: m.role === 'user' ? 'user' : 'model',
+      parts: [{ text: m.text }]
+    }));
+    const res = await callGemini({
+      systemInstruction: buildVoiceSystemPrompt(player.voiceCfg),
+      contents,
+      jsonSchema: VOICE_TURN_SCHEMA
+    });
+    player.chatHistory.push({ role: 'model', text: res.managerReply, coachTip: res.coachTip || '', revealed: false });
+    renderVoiceStage();
+    speakEnglish(res.managerReply);
+  } catch (err) {
+    showToast(err.message);
+    renderVoiceStage();
+  }
+}
+
+async function toggleVoiceRecordingInPlayer() {
+  stopSpeaking();
+
+  if (isRecordingAudio && mediaRecorder) {
+    mediaRecorder.stop();
+    return;
+  }
+
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    player.showTextInput = true;
+    renderVoiceStage();
+    showToast('此環境不支援錄音，已切換為鍵盤／聽寫輸入');
+    return;
+  }
+
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    const mimeList = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg'];
+    const mime = mimeList.find(m => window.MediaRecorder?.isTypeSupported?.(m)) || '';
+    mediaRecorder = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream);
+    audioChunks = [];
+
+    mediaRecorder.ondataavailable = (e) => {
+      if (e.data && e.data.size > 0) audioChunks.push(e.data);
+    };
+
+    mediaRecorder.onstop = async () => {
+      isRecordingAudio = false;
+      clearInterval(recTimerId);
+      stream.getTracks().forEach(t => t.stop());
+
+      const micBtn = document.getElementById('giantMicBtn');
+      if (micBtn) {
+        micBtn.classList.remove('recording');
+        micBtn.disabled = true;
+        micBtn.textContent = '⏳ 聽取你的發音與邏輯中...';
+      }
+
+      try {
+        const cleanMime = (mediaRecorder.mimeType || 'audio/webm').split(';')[0];
+        const blob = new Blob(audioChunks, { type: cleanMime });
+        const b64 = await blobToBase64(blob);
+
+        const contents = player.chatHistory.map(m => ({
+          role: m.role === 'user' ? 'user' : 'model',
+          parts: [{ text: m.text }]
+        }));
+        contents.push({
+          role: 'user',
+          parts: [
+            { text: 'Transcribe my spoken English audio into "userTranscript", give a concise Traditional Chinese + English phrasing improvement in "coachTip", and reply in character in "managerReply".' },
+            { inlineData: { mimeType: cleanMime, data: b64 } }
+          ]
+        });
+
+        const res = await callGemini({
+          systemInstruction: buildVoiceSystemPrompt(player.voiceCfg),
+          contents,
+          jsonSchema: VOICE_TURN_SCHEMA
+        });
+
+        player.chatHistory.push({ role: 'user', text: (res.userTranscript || '').trim() || '(已傳送語音回答)' });
+        player.chatHistory.push({ role: 'model', text: res.managerReply, coachTip: res.coachTip || '', revealed: false });
+        if (player.voiceCfg?.timerSec > 0) player.countdownSec = player.voiceCfg.timerSec;
+        renderVoiceStage();
+        speakEnglish(res.managerReply);
+      } catch (err) {
+        showToast(err.message);
+        renderVoiceStage();
+      }
+    };
+
+    mediaRecorder.start();
+    isRecordingAudio = true;
+    recSec = 0;
+    renderVoiceStage();
+    recTimerId = setInterval(() => {
+      recSec++;
+      const btn = document.getElementById('giantMicBtn');
+      if (btn && isRecordingAudio) {
+        btn.textContent = `⏹ 說完點此送出 (${formatClock(recSec)})`;
+      }
+      if (player.voiceCfg?.timerSec > 0 && recSec >= player.voiceCfg.timerSec && isRecordingAudio) {
+        mediaRecorder.stop();
+      }
+    }, 1000);
+  } catch (err) {
+    showToast('無法取得麥克風權限：' + err.message);
+  }
+}
+
+async function finishVoiceCallAndExtract() {
+  stopSpeaking();
+  const userTurns = player.chatHistory.filter(m => m.role === 'user');
+  if (userTurns.length === 0) {
+    closePlayer();
+    return;
+  }
+
+  const finishBtn = document.getElementById('finishCallBtn');
+  if (finishBtn) {
+    finishBtn.disabled = true;
+    finishBtn.textContent = '⏳ 正在萃取 3 句升級與字卡...';
+  }
+
+  const schema = {
+    type: 'OBJECT',
+    properties: {
+      upgrades: {
+        type: 'ARRAY',
+        items: {
+          type: 'OBJECT',
+          properties: { original: { type: 'STRING' }, upgraded: { type: 'STRING' }, reasonZh: { type: 'STRING' } },
+          required: ['original', 'upgraded', 'reasonZh']
+        }
+      },
+      newCards: {
+        type: 'ARRAY',
+        items: {
+          type: 'OBJECT',
+          properties: { term: { type: 'STRING' }, zh: { type: 'STRING' }, ex: { type: 'STRING' } },
+          required: ['term', 'zh', 'ex']
+        }
+      }
+    },
+    required: ['upgrades', 'newCards']
+  };
+
+  const transcript = player.chatHistory.map(m => `${m.role === 'user' ? 'Learner' : 'Coach'}: ${m.text}`).join('\n');
+
+  try {
+    const res = await callGemini({
+      contents: [{
+        role: 'user',
+        parts: [{
+          text: `Review our voice session transcript:\n\n${transcript}\n\n1. Upgrade up to 3 sentences spoken by Learner into natural, high-impact TOEIC 900+ / foreign semiconductor engineer English (explain why in Traditional Chinese in reasonZh).\n2. Extract 3 key phrases/terms from this session into flashcards.`
+        }]
+      }],
+      jsonSchema: schema
+    });
+
+    const today = getTodayStr();
+    (res.upgrades || []).forEach(u => {
+      state.upgradeNotes.unshift({ date: today, original: u.original, upgraded: u.upgraded, reasonZh: u.reasonZh });
+    });
+    state.upgradeNotes = state.upgradeNotes.slice(0, 35);
+
+    (res.newCards || []).forEach((c, i) => {
+      const exists = getAllCards().some(x => x.term.toLowerCase() === c.term.toLowerCase());
+      if (!exists) {
+        state.customCards.unshift({ id: 'ai_' + Date.now() + '_' + i, cat: 'ai', term: c.term, zh: c.zh, ex: c.ex });
+      }
+    });
+
+    completeMissionAndStreak(player.missionSlot || 'voice');
+    closePlayer();
+    switchTab('review');
+    setReviewSegment('upgrades');
+  } catch (err) {
+    showToast(err.message);
+    if (finishBtn) {
+      finishBtn.disabled = false;
+      finishBtn.textContent = '✨ 結束並存 3 句升級卡';
+    }
+  }
+}
+
+/* -------------------- Mode C: Quizlet-Style 10-Card Flip Deck -------------------- */
+
+function openFlipDeckPlayer(missionSlot = 'cards') {
+  player.mode = 'flip';
+  player.missionSlot = missionSlot;
+  player.flipped = false;
+  player.deckIdx = 0;
+
+  const isToeic = state.phase === '1' || state.phase === '2';
+  const all = getAllCards();
+  const preferred = all.filter(c => !state.masteredIds[c.id] && (isToeic ? (c.cat === 'toeic' || c.cat === 'ai') : c.cat !== 'toeic'));
+  const restUnmastered = all.filter(c => !state.masteredIds[c.id] && !preferred.includes(c));
+  const masteredPool = all.filter(c => !!state.masteredIds[c.id]);
+
+  player.deck = [...preferred, ...restUnmastered, ...masteredPool].slice(0, 10);
+  openOverlayShell();
+  renderFlipDeckStep();
+}
+
+function renderFlipDeckStep() {
+  const utilBtn = document.getElementById('playerUtilityBtn');
+  const stageEl = document.getElementById('playerStage');
+  const dockEl = document.getElementById('playerDockInner');
+
+  if (player.deckIdx >= player.deck.length) {
+    completeMissionAndStreak(player.missionSlot || 'cards');
+    closePlayer();
+    return;
+  }
+
+  const card = player.deck[player.deckIdx];
+  const pct = Math.round(((player.deckIdx + 1) / player.deck.length) * 100);
+  document.getElementById('playerProgressFill').style.width = `${pct}%`;
+  document.getElementById('playerStepLabel').textContent = `字卡 ${player.deckIdx + 1} / ${player.deck.length}`;
+
+  utilBtn.style.display = 'inline-flex';
+  utilBtn.textContent = '🔊 發音';
+  utilBtn.onclick = () => speakEnglish(player.flipped ? card.ex : card.term.split('↔')[0]);
+
+  const catNames = { toeic: '🎯 多益 900+ 同義替換', semi: '🔬 設備製程', rca: '🚨 異常排查', concall: '🌍 會議攻防', ai: '✨ AI 專屬新增' };
+
+  stageEl.innerHTML = `
+    <div id="activeFlipCard" class="flip-deck-card">
+      <span class="tag">${catNames[card.cat] || '核心詞彙'}</span>
+      ${!player.flipped ? `
+        <div class="flip-term-big">${escapeHtml(card.term)}</div>
+        <span style="font-size:0.8rem; color:var(--text-muted); margin-top:8px;">👆 點擊卡片翻面看語境與例句</span>
+      ` : `
+        <div style="font-size:1.05rem; font-weight:700; color:var(--brand-primary);">${escapeHtml(card.zh)}</div>
+        <div class="vocab-ex" style="width:100%; text-align:left; font-size:0.86rem;">"${escapeHtml(card.ex)}"</div>
+        <span style="font-size:0.76rem; color:var(--text-muted);">點擊卡片可翻回正面</span>
+      `}
+    </div>
+  `;
+
+  document.getElementById('activeFlipCard').onclick = () => {
+    player.flipped = !player.flipped;
+    if (player.flipped) speakEnglish(card.ex);
+    renderFlipDeckStep();
+  };
+
+  dockEl.innerHTML = `
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+      <button id="flipRetryBtn" type="button" class="btn btn-secondary">🤔 下次再練</button>
+      <button id="flipGotItBtn" type="button" class="btn btn-primary">✅ 記住了</button>
+    </div>
+  `;
+
+  document.getElementById('flipRetryBtn').onclick = () => {
+    stopSpeaking();
+    state.masteredIds[card.id] = false;
+    saveState();
+    player.flipped = false;
+    player.deckIdx++;
+    renderFlipDeckStep();
+  };
+
+  document.getElementById('flipGotItBtn').onclick = () => {
+    stopSpeaking();
+    state.masteredIds[card.id] = true;
+    saveState();
+    player.flipped = false;
+    player.deckIdx++;
+    renderFlipDeckStep();
+  };
+}
+
+/* -------------------- Sheets: Stage Picker & Settings -------------------- */
+
+function openStageSheet() {
+  const box = document.getElementById('stageOptionsContainer');
+  box.innerHTML = ['1', '2', '3', '4'].map(k => {
+    const m = STAGES_META[k];
+    const sel = state.phase === k;
+    return `
+      <button type="button" class="stage-option-btn ${sel ? 'selected' : ''}" data-stage="${k}">
+        <strong style="font-size:0.9rem;">${sel ? '✓ ' : ''}${escapeHtml(m.title)}</strong>
+        <span style="font-size:0.78rem; color:var(--text-secondary);">${escapeHtml(m.desc)}</span>
+      </button>
+    `;
+  }).join('');
+
+  box.querySelectorAll('.stage-option-btn').forEach(btn => {
+    btn.onclick = () => {
+      state.phase = btn.dataset.stage;
+      saveState();
+      document.getElementById('stageSheet').classList.remove('open');
+      renderHeader();
+      renderTodayTab();
+      showToast(`已切換至 ${STAGES_META[state.phase].shortLabel}`);
+    };
+  });
+
+  document.getElementById('stageSheet').classList.add('open');
+}
+
+function syncCustomModelVisibility() {
+  const sel = document.getElementById('geminiModelSelect');
+  const inp = document.getElementById('customModelInput');
+  if (sel && inp) inp.style.display = sel.value === '__custom__' ? 'block' : 'none';
+}
+
+function openSettingsModal() {
+  document.getElementById('apiKeyInput').value = getApiKey();
+  const sel = document.getElementById('geminiModelSelect');
+  const desired = state.model || 'gemini-3.5-flash-lite';
+  if ([...sel.options].some(o => o.value === desired)) {
+    sel.value = desired;
+  } else {
+    sel.value = '__custom__';
+    state.customModel = desired;
+  }
+  document.getElementById('customModelInput').value = state.customModel || '';
+  syncCustomModelVisibility();
+
+  document.getElementById('speechRateSelect').value = state.speechRate || '1.0';
+  document.getElementById('themeSelect').value = state.theme || 'dark';
+  document.getElementById('keyTestStatus').textContent = '';
+  populateVoices();
+  document.getElementById('settingsModal').classList.add('open');
+}
+
+async function saveAndTestApiKey() {
+  const key = document.getElementById('apiKeyInput').value.trim();
+  const statusEl = document.getElementById('keyTestStatus');
+  state.model = document.getElementById('geminiModelSelect').value;
+  state.customModel = document.getElementById('customModelInput').value.trim();
+  state.speechRate = document.getElementById('speechRateSelect').value;
+  state.theme = document.getElementById('themeSelect').value;
+  state.voiceURI = document.getElementById('ttsVoiceSelect').value;
+  applyTheme();
+  saveState();
+
+  if (!key) {
+    statusEl.style.color = 'var(--status-danger)';
+    statusEl.textContent = '請先貼上 API Key';
+    return;
+  }
+
+  localStorage.setItem(API_KEY_STORAGE, key);
+  renderHeader();
+  statusEl.style.color = 'var(--text-secondary)';
+  statusEl.textContent = `測試 ${getActiveModelId()} 連線中...`;
+
+  try {
+    await callGemini({ contents: [{ role: 'user', parts: [{ text: 'Reply OK.' }] }] });
+    statusEl.style.color = 'var(--status-ok)';
+    statusEl.textContent = '✓ 連線成功！';
+    showToast('✨ Gemini AI 已連線就緒！');
+    setTimeout(() => document.getElementById('settingsModal').classList.remove('open'), 700);
+  } catch (err) {
+    statusEl.style.color = 'var(--status-danger)';
+    statusEl.textContent = err.message;
+  }
+}
+
+async function syncModelsFromApi() {
+  const key = (document.getElementById('apiKeyInput').value || getApiKey()).trim();
+  const statusEl = document.getElementById('keyTestStatus');
+  if (!key) {
+    statusEl.style.color = 'var(--status-danger)';
+    statusEl.textContent = '請先貼上 API Key 再同步';
+    return;
+  }
+  const btn = document.getElementById('refreshModelsBtn');
+  btn.disabled = true;
+  btn.textContent = '同步中...';
+  try {
+    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(key)}`);
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data?.error?.message || `HTTP ${res.status}`);
+    const models = (data.models || [])
+      .filter(m => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes('generateContent'))
+      .map(m => String(m.name || '').replace(/^models\//, ''))
+      .filter(id => /^gemini-(3|4|5)/i.test(id) && !/(tts|image|embedding|veo)/i.test(id));
+    if (models.length > 0) {
+      const sel = document.getElementById('geminiModelSelect');
+      const cur = getActiveModelId();
+      sel.innerHTML = models.map(id => `<option value="${escapeHtml(id)}">${escapeHtml(id)}</option>`).join('') +
+        '<option value="__custom__">手動輸入自訂模型代碼...</option>';
+      sel.value = models.includes(cur) ? cur : models[0];
+      state.model = sel.value;
+      syncCustomModelVisibility();
+      saveState();
+      statusEl.style.color = 'var(--status-ok)';
+      statusEl.textContent = `✓ 已同步 ${models.length} 個可用模型`;
+    }
+  } catch (err) {
+    statusEl.style.color = 'var(--status-danger)';
+    statusEl.textContent = err.message;
   } finally {
     btn.disabled = false;
-    btn.textContent = '✨ 用 Gemini 生成今日題組／短文';
+    btn.textContent = '🔄 同步最新模型';
   }
 }
 
-/* -------------------- View 4: Flashcards & Review Notebook -------------------- */
-
-function getAllCards() {
-  return [...(state.customCards || []), ...BUILTIN_CARDS];
-}
-
-function renderCardsView() {
-  const allCards = getAllCards();
-  const unmasteredTotal = allCards.filter(c => !state.masteredIds[c.id]).length;
-  document.getElementById('unmasteredCounter').textContent = unmasteredTotal;
-
-  document.querySelectorAll('.card-filter-btn').forEach(b => {
-    const active = b.dataset.cat === currentCardFilter;
-    b.className = `btn ${active ? 'btn-primary' : 'btn-secondary'} btn-sm card-filter-btn`;
-  });
-
-  const onlyUnmastered = document.getElementById('onlyUnmasteredCheck').checked;
-  const filtered = allCards.filter(c => {
-    if (currentCardFilter !== 'all' && c.cat !== currentCardFilter) return false;
-    if (onlyUnmastered && state.masteredIds[c.id]) return false;
-    return true;
-  });
-
-  const catNames = { toeic: '🎯 多益 900+', semi: '設備製程', rca: '異常排查', concall: '會議攻防', ai: '✨ AI 新增' };
-  const grid = document.getElementById('flashcardsGrid');
-
-  if (filtered.length === 0) {
-    grid.innerHTML = `<div class="card" style="grid-column: 1 / -1; text-align:center; color:var(--text-muted); font-size:0.85rem;">目前此分類沒有待複習字卡！可切換其他分類或到 AI 口說室自動累積新卡。</div>`;
-  } else {
-    grid.innerHTML = filtered.map(c => {
-      const exp = !!expandedCardIds[c.id];
-      const mastered = !!state.masteredIds[c.id];
-      return `
-        <div class="flashcard" data-cardid="${c.id}">
-          <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:8px;">
-            <div>
-              <span class="badge ${c.cat === 'ai' ? 'badge-amber' : ''}">${catNames[c.cat] || '實戰詞彙'}</span>
-              <div style="font-weight:700; font-size:0.92rem; margin-top:5px;">${escapeHtml(c.term)}</div>
-            </div>
-            <div style="display:flex; gap:5px; flex-shrink:0;">
-              <button type="button" class="btn btn-secondary btn-sm speak-card-btn" data-speak="${escapeHtml(c.ex)}" title="朗讀例句">🔊</button>
-              <button type="button" class="btn ${mastered ? 'btn-primary' : 'btn-secondary'} btn-sm master-card-btn" data-id="${c.id}">
-                ${mastered ? '已熟 ✓' : '待練'}
-              </button>
-            </div>
-          </div>
-          ${exp ? `
-            <div style="margin-top:9px; padding-top:8px; border-top:1px solid var(--border-subtle); font-size:0.82rem;">
-              <div><strong>現場語境：</strong>${escapeHtml(c.zh)}</div>
-              <div class="flashcard-example">"${escapeHtml(c.ex)}"</div>
-            </div>
-          ` : `<div style="margin-top:6px; font-size:0.76rem; color:var(--text-muted);">點擊展開語境與外商例句 ▾</div>`}
-        </div>
-      `;
-    }).join('');
-  }
-
-  // Render Upgrade Notes
-  const notesEl = document.getElementById('upgradeNotesList');
-  if (!state.upgradeNotes || state.upgradeNotes.length === 0) {
-    notesEl.innerHTML = `<div style="font-size:0.82rem; color:var(--text-muted); padding:8px 0;">尚無自動改寫紀錄。晚間在「AI 口說室」練完按一下「✨ 結束並自動抓 3 重點存字卡」，你的專屬改寫就會自動出現在這裡！</div>`;
-  } else {
-    notesEl.innerHTML = state.upgradeNotes.map(n => `
-      <div class="upgrade-item">
-        <div style="font-size:0.72rem; color:var(--text-muted);">${escapeHtml(n.date || '')}</div>
-        <div style="color:var(--text-secondary);">❌ 原句：${escapeHtml(n.original)}</div>
-        <div style="font-weight:700; color:var(--brand-primary);">✅ 外商升級：${escapeHtml(n.upgraded)}</div>
-        <div style="font-size:0.77rem; color:var(--text-secondary);">💡 ${escapeHtml(n.reasonZh)}</div>
-      </div>
-    `).join('');
-  }
+function setReviewSegment(seg) {
+  const isVocab = seg === 'vocab';
+  document.getElementById('segVocabBtn').classList.toggle('active', isVocab);
+  document.getElementById('segUpgradesBtn').classList.toggle('active', !isVocab);
+  document.getElementById('vocabSegmentPanel').style.display = isVocab ? 'flex' : 'none';
+  document.getElementById('upgradesSegmentPanel').style.display = isVocab ? 'none' : 'flex';
 }
 
 /* -------------------- Utilities & Event Wiring -------------------- */
@@ -1052,288 +1643,151 @@ function escapeHtml(str) {
 
 function blobToBase64(blob) {
   return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onloadend = () => {
-      const dataUrl = String(reader.result || '');
-      const commaIdx = dataUrl.indexOf(',');
-      resolve(commaIdx >= 0 ? dataUrl.slice(commaIdx + 1) : dataUrl);
+    const r = new FileReader();
+    r.onloadend = () => {
+      const s = String(r.result || '');
+      const i = s.indexOf(',');
+      resolve(i >= 0 ? s.slice(i + 1) : s);
     };
-    reader.onerror = reject;
-    reader.readAsDataURL(blob);
+    r.onerror = reject;
+    r.readAsDataURL(blob);
   });
 }
 
 function bindEvents() {
-  // Navigation
-  document.querySelectorAll('.nav-tab').forEach(btn => {
-    btn.addEventListener('click', () => switchView(btn.dataset.view));
+  // Bottom 3-Tab Nav
+  document.querySelectorAll('.nav-item').forEach(btn => {
+    btn.onclick = () => switchTab(btn.dataset.tab);
   });
 
-  // Theme Toggle
-  document.getElementById('themeToggleBtn').addEventListener('click', () => {
-    state.theme = state.theme === 'dark' ? 'light' : 'dark';
+  // Header Controls
+  document.getElementById('openStageSheetBtn').onclick = openStageSheet;
+  document.getElementById('closeStageSheetBtn').onclick = () => document.getElementById('stageSheet').classList.remove('open');
+  document.getElementById('stageSheet').onclick = (e) => {
+    if (e.target.id === 'stageSheet') e.currentTarget.classList.remove('open');
+  };
+
+  document.getElementById('missingKeyPill').onclick = openSettingsModal;
+  document.getElementById('openSettingsBtn').onclick = openSettingsModal;
+  document.getElementById('closeSettingsBtn').onclick = () => document.getElementById('settingsModal').classList.remove('open');
+  document.getElementById('settingsModal').onclick = (e) => {
+    if (e.target.id === 'settingsModal') e.currentTarget.classList.remove('open');
+  };
+
+  // Today Controls
+  document.getElementById('lowBatteryToggleBtn').onclick = () => {
+    state.lowBattery = !state.lowBattery;
     saveState();
-    applyTheme();
-  });
+    renderTodayTab();
+  };
 
-  // Settings Modal
-  document.getElementById('openSettingsBtn').addEventListener('click', openSettingsModal);
-  document.getElementById('closeSettingsBtn').addEventListener('click', closeSettingsModal);
-  document.getElementById('settingsModal').addEventListener('click', (e) => {
-    if (e.target.id === 'settingsModal') closeSettingsModal();
-  });
+  document.getElementById('heroShuffleBtn').onclick = () => {
+    state.shuffleOffset = (state.shuffleOffset || 0) + 1;
+    state.cachedDailyPassage = null;
+    saveState();
+    renderTodayTab();
+    showToast('🎲 已切換今日主題！');
+  };
 
-  document.getElementById('toggleKeyVisibilityBtn').addEventListener('click', (e) => {
-    const input = document.getElementById('apiKeyInput');
-    const isPwd = input.type === 'password';
-    input.type = isPwd ? 'text' : 'password';
+  // Practice Filter Chips
+  document.getElementById('practiceFilterChips').onclick = (e) => {
+    const chip = e.target.closest('.filter-chip');
+    if (!chip) return;
+    practiceCat = chip.dataset.pcat;
+    renderPracticeTab();
+  };
+
+  // Review Controls
+  document.getElementById('startFlipDeckBtn').onclick = () => openFlipDeckPlayer('cards');
+  document.getElementById('segVocabBtn').onclick = () => setReviewSegment('vocab');
+  document.getElementById('segUpgradesBtn').onclick = () => setReviewSegment('upgrades');
+
+  document.getElementById('vocabFilterChips').onclick = (e) => {
+    const chip = e.target.closest('.filter-chip');
+    if (!chip) return;
+    vocabCat = chip.dataset.vcat;
+    renderReviewTab();
+  };
+
+  document.getElementById('vocabCompactList').onclick = (e) => {
+    const spk = e.target.closest('.speak-vocab-btn');
+    if (spk) {
+      e.stopPropagation();
+      speakEnglish(spk.dataset.text);
+      return;
+    }
+    const mst = e.target.closest('.toggle-master-btn');
+    if (mst) {
+      e.stopPropagation();
+      const id = mst.dataset.id;
+      state.masteredIds[id] = !state.masteredIds[id];
+      saveState();
+      renderReviewTab();
+      renderTodayTab();
+      return;
+    }
+    const row = e.target.closest('.vocab-row');
+    if (row) {
+      const id = row.dataset.vid;
+      expandedVocabIds[id] = !expandedVocabIds[id];
+      renderReviewTab();
+    }
+  };
+
+  document.getElementById('upgradesSegmentPanel').onclick = (e) => {
+    const spk = e.target.closest('.speak-upg-btn');
+    if (spk) speakEnglish(spk.dataset.text);
+  };
+
+  // Player Close
+  document.getElementById('closePlayerBtn').onclick = closePlayer;
+
+  // Settings Controls
+  document.getElementById('toggleKeyVisBtn').onclick = (e) => {
+    const inp = document.getElementById('apiKeyInput');
+    const isPwd = inp.type === 'password';
+    inp.type = isPwd ? 'text' : 'password';
     e.currentTarget.textContent = isPwd ? '隱藏' : '顯示';
-  });
-
-  document.getElementById('saveAndTestKeyBtn').addEventListener('click', saveAndTestApiKey);
-  document.getElementById('clearKeyBtn').addEventListener('click', () => {
+  };
+  document.getElementById('saveAndTestKeyBtn').onclick = saveAndTestApiKey;
+  document.getElementById('clearKeyBtn').onclick = () => {
     localStorage.removeItem(API_KEY_STORAGE);
     document.getElementById('apiKeyInput').value = '';
-    document.getElementById('keyTestResult').textContent = '已清除本機 API Key';
-    updateApiPill();
-  });
-
-  document.getElementById('refreshModelsBtn').addEventListener('click', syncModelsFromApi);
-
-  document.getElementById('geminiModelSelect').addEventListener('change', (e) => {
+    document.getElementById('keyTestStatus').textContent = '已清除金鑰';
+    renderHeader();
+  };
+  document.getElementById('refreshModelsBtn').onclick = syncModelsFromApi;
+  document.getElementById('geminiModelSelect').onchange = (e) => {
     state.model = e.target.value;
     syncCustomModelVisibility();
     saveState();
-  });
-
-  document.getElementById('customModelInput').addEventListener('input', (e) => {
+  };
+  document.getElementById('customModelInput').oninput = (e) => {
     state.customModel = e.target.value.trim();
     saveState();
-  });
-
-  document.getElementById('speechRateSelect').addEventListener('change', (e) => {
+  };
+  document.getElementById('speechRateSelect').onchange = (e) => {
     state.speechRate = e.target.value;
     saveState();
-  });
-
-  document.getElementById('ttsVoiceSelect').addEventListener('change', (e) => {
+  };
+  document.getElementById('themeSelect').onchange = (e) => {
+    state.theme = e.target.value;
+    applyTheme();
+    saveState();
+  };
+  document.getElementById('ttsVoiceSelect').onchange = (e) => {
     state.voiceURI = e.target.value;
     saveState();
-  });
-
-  // Today View Events
-  document.getElementById('checkInTodayBtn').addEventListener('click', () => {
-    const todayStr = new Date().toISOString().slice(0, 10);
-    if (state.lastCheckIn !== todayStr) {
-      state.streak = (state.streak || 0) + 1;
-      state.lastCheckIn = todayStr;
-      state.doneSlots = {};
-      saveState();
-      showToast(`🔥 連續打卡第 ${state.streak} 天！距離外商更近一步！`);
-    } else {
-      showToast('今天已經完成打卡囉！');
-    }
-    renderTodayView();
-  });
-
-  document.getElementById('phaseSelect').addEventListener('change', (e) => {
-    state.phase = e.target.value;
-    const voiceMap = { '1': 'toeic_warmup', '2': 'toeic_warmup', '3': 'versant', '4': 'p4' };
-    const readerMap = {
-      '1': 'TOEIC_P5',
-      '2': 'TOEIC_P7',
-      '3': 'VENDOR_TEST',
-      '4': 'Preventive Maintenance (PM), Chamber Seasoning & Particle Control'
-    };
-    document.getElementById('roleplayStageSelect').value = voiceMap[state.phase] || 'toeic_warmup';
-    document.getElementById('readerTopicSelect').value = readerMap[state.phase] || 'TOEIC_P5';
-    if (state.phase === '3') {
-      state.blindListen = true;
-      document.getElementById('blindListenToggle').checked = true;
-    }
-    saveState();
-    renderTodayView();
-  });
-
-  document.getElementById('lowBatteryBtn').addEventListener('click', () => {
-    state.lowBattery = !state.lowBattery;
-    if (state.lowBattery) {
-      document.getElementById('roleplayStageSelect').value = 'fb';
-      setTimer(5, '加班低電量保底（5m）');
-    } else {
-      setTimer(15, '睡前 AI 語音對練（15m）');
-    }
-    saveState();
-    renderTodayView();
-  });
-
-  document.getElementById('timerStartPauseBtn').addEventListener('click', toggleTimer);
-  document.getElementById('timerResetBtn').addEventListener('click', () => {
-    stopTimer();
-    timerRemain = timerTotal;
-    updateTimerDisplay();
-  });
-
-  document.querySelectorAll('.timer-preset').forEach(btn => {
-    btn.addEventListener('click', () => setTimer(Number(btn.dataset.mins), btn.dataset.label));
-  });
-
-  document.getElementById('dailySlotsList').addEventListener('click', (e) => {
-    const check = e.target.closest('.slot-check');
-    if (check) {
-      const id = check.dataset.slot;
-      state.doneSlots[id] = check.checked;
-      saveState();
-      renderTodayView();
-      return;
-    }
-    const timerBtn = e.target.closest('.slot-timer-btn');
-    if (timerBtn) {
-      setTimer(Number(timerBtn.dataset.mins), timerBtn.dataset.title);
-      showToast(`已設定計時 ${timerBtn.dataset.mins} 分鐘`);
-      return;
-    }
-    const jumpBtn = e.target.closest('.slot-jump-btn');
-    if (jumpBtn) {
-      setTimer(Number(jumpBtn.dataset.mins), jumpBtn.dataset.title);
-      switchView(jumpBtn.dataset.jump);
-    }
-  });
-
-  // Voice Roleplay Events
-  document.getElementById('blindListenToggle').checked = !!state.blindListen;
-  document.getElementById('blindListenToggle').addEventListener('change', (e) => {
-    state.blindListen = e.target.checked;
-    saveState();
-    renderChatLog();
-  });
-
-  document.getElementById('startRoleplayBtn').addEventListener('click', startRoleplayByManager);
-  document.getElementById('finishAndSummarizeBtn').addEventListener('click', finishAndSummarizeSession);
-  document.getElementById('clearChatBtn').addEventListener('click', () => {
-    chatHistory = [];
-    if ('speechSynthesis' in window) window.speechSynthesis.cancel();
-    renderChatLog();
-  });
-
-  document.getElementById('recordAudioBtn').addEventListener('click', toggleAudioRecording);
-  document.getElementById('speechToTextBtn').addEventListener('click', startWebSpeechToText);
-  document.getElementById('sendTextBtn').addEventListener('click', () => {
-    sendUserTextTurn(document.getElementById('chatTextInput').value);
-  });
-  document.getElementById('chatTextInput').addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' && !e.isComposing) {
-      e.preventDefault();
-      sendUserTextTurn(e.target.value);
-    }
-  });
-
-  document.getElementById('chatLog').addEventListener('click', (e) => {
-    const replayBtn = e.target.closest('.replay-tts-btn');
-    if (replayBtn) {
-      const m = chatHistory[Number(replayBtn.dataset.idx)];
-      if (m) speakEnglish(m.text);
-      return;
-    }
-    const revealBtn = e.target.closest('.reveal-msg-btn');
-    if (revealBtn) {
-      const m = chatHistory[Number(revealBtn.dataset.idx)];
-      if (m) {
-        m.revealed = true;
-        renderChatLog();
-      }
-    }
-  });
-
-  // Reader Events
-  document.getElementById('generateArticleBtn').addEventListener('click', generateDailyArticle);
-  document.getElementById('readArticleAloudBtn').addEventListener('click', () => {
-    const art = state.currentArticle || DEFAULT_ARTICLE;
-    speakEnglish(`${art.title}. ${art.body}`);
-  });
-  document.getElementById('stopSpeechBtn').addEventListener('click', () => {
-    if ('speechSynthesis' in window) window.speechSynthesis.cancel();
-  });
-
-  document.getElementById('articleQuizList').addEventListener('click', (e) => {
-    const optBtn = e.target.closest('.quiz-opt');
-    if (!optBtn) return;
-    const qIdx = Number(optBtn.dataset.qidx);
-    const oIdx = Number(optBtn.dataset.oidx);
-    selectedQuizAnswers[qIdx] = oIdx;
-    renderReaderView();
-  });
-
-  document.getElementById('articleTermsList').addEventListener('click', (e) => {
-    const saveBtn = e.target.closest('.save-article-term-btn');
-    if (!saveBtn) return;
-    const art = state.currentArticle || DEFAULT_ARTICLE;
-    const termObj = (art.terms || [])[Number(saveBtn.dataset.idx)];
-    if (!termObj) return;
-
-    const exists = getAllCards().some(c => c.term.toLowerCase() === termObj.term.toLowerCase());
-    if (exists) {
-      showToast('這張術語已經在你的字卡庫裡囉！');
-      return;
-    }
-    state.customCards.unshift({
-      id: 'ai_' + Date.now(),
-      cat: 'ai',
-      term: termObj.term,
-      zh: termObj.zh,
-      ex: termObj.ex
-    });
-    saveState();
-    renderCardsView();
-    showToast(`已將「${termObj.term}」加入字卡庫！`);
-  });
-
-  // Flashcards Events
-  document.querySelectorAll('.card-filter-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      currentCardFilter = btn.dataset.cat;
-      renderCardsView();
-    });
-  });
-
-  document.getElementById('onlyUnmasteredCheck').addEventListener('change', renderCardsView);
-
-  document.getElementById('flashcardsGrid').addEventListener('click', (e) => {
-    const speakBtn = e.target.closest('.speak-card-btn');
-    if (speakBtn) {
-      e.stopPropagation();
-      speakEnglish(speakBtn.dataset.speak);
-      return;
-    }
-    const masterBtn = e.target.closest('.master-card-btn');
-    if (masterBtn) {
-      e.stopPropagation();
-      const id = masterBtn.dataset.id;
-      state.masteredIds[id] = !state.masteredIds[id];
-      saveState();
-      renderCardsView();
-      return;
-    }
-    const cardEl = e.target.closest('.flashcard');
-    if (cardEl) {
-      const id = cardEl.dataset.cardid;
-      expandedCardIds[id] = !expandedCardIds[id];
-      renderCardsView();
-    }
-  });
+  };
 }
 
-/* -------------------- Bootstrap & PWA Registration -------------------- */
-
-function initApp() {
+function init() {
   applyTheme();
-  updateApiPill();
+  renderHeader();
   bindEvents();
-  renderTodayView();
-  renderChatLog();
-  renderReaderView();
-  renderCardsView();
-  updateTimerDisplay();
+  renderTodayTab();
+  renderPracticeTab();
+  renderReviewTab();
 
   if ('speechSynthesis' in window) {
     populateVoices();
@@ -1345,4 +1799,4 @@ function initApp() {
   }
 }
 
-document.addEventListener('DOMContentLoaded', initApp);
+document.addEventListener('DOMContentLoaded', init);
