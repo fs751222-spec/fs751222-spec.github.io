@@ -731,14 +731,6 @@ function renderTodayTab() {
     ? `${greetPrefix}，今晚開啟保底模式`
     : `${greetPrefix}，今日進度 ${doneCount} / ${missions.length}`;
 
-  const sInfo = getDisplayStreakInfo();
-  const greetSubEl = document.getElementById('greetingSub');
-  if (greetSubEl) {
-    greetSubEl.textContent = sInfo.activeStreak > 0
-      ? `🔥 連續區間：${formatDateSlash(sInfo.startDate)} – ${formatDateSlash(sInfo.endDate)} · 點右上角 🔥 看明細`
-      : '每日自動輪替不撞題 · 完成任一單元自動打卡';
-  }
-
   const saverBtn = document.getElementById('lowBatteryToggleBtn');
   saverBtn.classList.toggle('active', !!state.lowBattery);
   saverBtn.textContent = state.lowBattery ? '⚡ 保底開啟中' : '⚡ 5m 保底';

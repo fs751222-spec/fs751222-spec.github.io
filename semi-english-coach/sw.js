@@ -1,4 +1,4 @@
-const CACHE_NAME = 'semicoach-pwa-v7';
+const CACHE_NAME = 'semicoach-pwa-v8';
 const APP_ASSETS = [
   './',
   './index.html',
