@@ -186,13 +186,46 @@ function getTodayStr() {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
+function getNowHHMM() {
+  const d = new Date();
+  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+}
+
+function parseLocalDate(str) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(str || ''));
+  if (!m) return null;
+  return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), 12, 0, 0);
+}
+
+function addDaysStr(dateStr, deltaDays) {
+  const dt = parseLocalDate(dateStr) || new Date();
+  dt.setDate(dt.getDate() + deltaDays);
+  return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+}
+
+function diffDays(fromStr, toStr) {
+  const a = parseLocalDate(fromStr);
+  const b = parseLocalDate(toStr);
+  if (!a || !b) return 999;
+  return Math.round((b.getTime() - a.getTime()) / 86400000);
+}
+
+function formatDateSlash(dateStr) {
+  return dateStr ? String(dateStr).replace(/-/g, '/') : '—';
+}
+
 function loadState() {
   const defaults = {
     theme: window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light',
     phase: '1',
     lowBattery: false,
     streak: 0,
+    streakStartDate: '',
     lastCheckIn: '',
+    bestStreak: 0,
+    bestStartDate: '',
+    bestEndDate: '',
+    checkInLog: {}, // { 'YYYY-MM-DD': { firstTime: 'HH:MM', lastTime: 'HH:MM', count: number } }
     doneDate: '',
     doneSteps: {}, // { read: bool, cards: bool, voice: bool, fb: bool }
     shuffleOffset: 0,
@@ -205,7 +238,7 @@ function loadState() {
     customCards: [],
     upgradeNotes: [],
     recentTopics: [],
-    cachedDailyPassage: null // { dateKey, topicKey, data }
+    cachedDailyPassage: null
   };
 
   try {
@@ -214,10 +247,36 @@ function loadState() {
     if (!merged.model || /^gemini-2\./i.test(merged.model)) {
       merged.model = 'gemini-3.5-flash-lite';
     }
+    if (!merged.checkInLog || typeof merged.checkInLog !== 'object') {
+      merged.checkInLog = {};
+    }
+
     const today = getTodayStr();
     if (merged.doneDate !== today) {
       merged.doneDate = today;
       merged.doneSteps = {};
+    }
+
+    // Backfill streakStartDate & checkInLog for existing users who already have streak > 0
+    if (merged.streak > 0) {
+      let endDate = parseLocalDate(merged.lastCheckIn) ? merged.lastCheckIn : today;
+      if (diffDays(endDate, today) < 0) endDate = today;
+      merged.lastCheckIn = endDate;
+
+      if (!parseLocalDate(merged.streakStartDate)) {
+        merged.streakStartDate = addDaysStr(endDate, -(merged.streak - 1));
+      }
+      for (let i = 0; i < merged.streak; i++) {
+        const dKey = addDaysStr(merged.streakStartDate, i);
+        if (!merged.checkInLog[dKey]) {
+          merged.checkInLog[dKey] = { firstTime: '已打卡', lastTime: '已打卡', count: 1 };
+        }
+      }
+      if (!merged.bestStreak || merged.streak >= merged.bestStreak) {
+        merged.bestStreak = merged.streak;
+        merged.bestStartDate = merged.streakStartDate;
+        merged.bestEndDate = merged.lastCheckIn;
+      }
     }
     return merged;
   } catch (_) {
@@ -236,10 +295,11 @@ let player = {
   open: false,
   mode: 'reader', // 'reader' | 'voice' | 'flip'
   missionSlot: '', // 'read' | 'cards' | 'voice' | 'fb' | ''
+  sessionStartHHMM: '',
   // Reader Mode
   passage: null,
   readerKey: 'TOEIC_P5',
-  stepIdx: 0, // 0 = passage, 1..Q = quiz, Q+1 = harvest
+  stepIdx: 0,
   quizAnswers: {},
   peekOpen: false,
   loading: false,
@@ -280,6 +340,24 @@ function getActiveModelId() {
   return state.model || 'gemini-3.5-flash-lite';
 }
 
+function getDisplayStreakInfo() {
+  const today = getTodayStr();
+  if (!state.streak || !state.lastCheckIn) {
+    return { activeStreak: 0, startDate: '', endDate: '' };
+  }
+  const gap = diffDays(state.lastCheckIn, today);
+  // Streak remains active if last check-in was today (0) or yesterday (1)
+  if (gap > 1) {
+    return { activeStreak: 0, startDate: '', endDate: '' };
+  }
+  const start = state.streakStartDate || addDaysStr(state.lastCheckIn, -(state.streak - 1));
+  return {
+    activeStreak: state.streak,
+    startDate: start,
+    endDate: state.lastCheckIn
+  };
+}
+
 function showToast(msg) {
   const el = document.getElementById('toastMsg');
   el.textContent = msg;
@@ -290,6 +368,9 @@ function showToast(msg) {
 
 function completeMissionAndStreak(slotKey) {
   const today = getTodayStr();
+  const endHHMM = getNowHHMM();
+  const startHHMM = player.sessionStartHHMM || endHHMM;
+
   if (state.doneDate !== today) {
     state.doneDate = today;
     state.doneSteps = {};
@@ -297,17 +378,50 @@ function completeMissionAndStreak(slotKey) {
   if (slotKey) {
     state.doneSteps[slotKey] = true;
   }
-  if (state.lastCheckIn !== today) {
-    state.streak = (state.streak || 0) + 1;
+
+  // Record daily practice start ~ end timestamps & completed unit count
+  if (!state.checkInLog) state.checkInLog = {};
+  const existingLog = state.checkInLog[today];
+  if (!existingLog || existingLog.firstTime === '已打卡') {
+    state.checkInLog[today] = {
+      firstTime: startHHMM,
+      lastTime: endHHMM,
+      count: (existingLog?.count || 0) + 1
+    };
+  } else {
+    existingLog.lastTime = endHHMM;
+    existingLog.count = (existingLog.count || 1) + 1;
+  }
+
+  // True consecutive date calculation with start & end date tracking
+  const isNewDayCheckIn = state.lastCheckIn !== today;
+  if (isNewDayCheckIn) {
+    if (state.lastCheckIn && diffDays(state.lastCheckIn, today) === 1 && state.streak > 0) {
+      state.streak += 1;
+      if (!state.streakStartDate) {
+        state.streakStartDate = addDaysStr(today, -(state.streak - 1));
+      }
+    } else {
+      state.streak = 1;
+      state.streakStartDate = today;
+    }
     state.lastCheckIn = today;
+
+    if (!state.bestStreak || state.streak >= state.bestStreak) {
+      state.bestStreak = state.streak;
+      state.bestStartDate = state.streakStartDate;
+      state.bestEndDate = state.lastCheckIn;
+    }
+
     saveState();
     renderHeader();
-    showToast(`🔥 今日進度達成！連續累積 ${state.streak} 天！`);
+    showToast(`🔥 連續第 ${state.streak} 天！（${formatDateSlash(state.streakStartDate)} – ${formatDateSlash(state.lastCheckIn)}）`);
   } else {
     saveState();
     renderHeader();
-    showToast('✅ 單元完成！進度已自動記錄');
+    showToast('✅ 單元完成！今日練習時間已更新');
   }
+
   renderTodayTab();
   renderReviewTab();
 }
@@ -588,7 +702,8 @@ function applyTheme() {
 function renderHeader() {
   const meta = STAGES_META[state.phase] || STAGES_META['1'];
   document.getElementById('stagePillText').textContent = meta.shortLabel;
-  document.getElementById('streakCount').textContent = state.streak || 0;
+  const sInfo = getDisplayStreakInfo();
+  document.getElementById('streakCount').textContent = sInfo.activeStreak;
 
   const missingKeyPill = document.getElementById('missingKeyPill');
   missingKeyPill.classList.toggle('hidden', !!getApiKey());
@@ -615,6 +730,14 @@ function renderTodayTab() {
   document.getElementById('greetingTitle').textContent = state.lowBattery
     ? `${greetPrefix}，今晚開啟保底模式`
     : `${greetPrefix}，今日進度 ${doneCount} / ${missions.length}`;
+
+  const sInfo = getDisplayStreakInfo();
+  const greetSubEl = document.getElementById('greetingSub');
+  if (greetSubEl) {
+    greetSubEl.textContent = sInfo.activeStreak > 0
+      ? `🔥 連續區間：${formatDateSlash(sInfo.startDate)} – ${formatDateSlash(sInfo.endDate)} · 點右上角 🔥 看明細`
+      : '每日自動輪替不撞題 · 完成任一單元自動打卡';
+  }
 
   const saverBtn = document.getElementById('lowBatteryToggleBtn');
   saverBtn.classList.toggle('active', !!state.lowBattery);
@@ -789,6 +912,7 @@ function renderReviewTab() {
 
 function openOverlayShell() {
   player.open = true;
+  player.sessionStartHHMM = getNowHHMM();
   document.body.classList.add('player-open');
   document.getElementById('playerOverlay').classList.add('open');
 }
@@ -1675,6 +1799,107 @@ function openStageSheet() {
   document.getElementById('stageSheet').classList.add('open');
 }
 
+function openStreakSheet() {
+  const today = getTodayStr();
+  const sInfo = getDisplayStreakInfo();
+  const log = state.checkInLog || {};
+  const todayLog = log[today];
+  const logDatesDesc = Object.keys(log).sort((a, b) => b.localeCompare(a));
+  const totalCheckInDays = logDatesDesc.length;
+  const totalUnits = logDatesDesc.reduce((acc, k) => acc + (log[k]?.count || 1), 0);
+
+  const bestDays = state.bestStreak || sInfo.activeStreak || 0;
+  const bestRange = bestDays > 0 && state.bestStartDate && state.bestEndDate
+    ? `${formatDateSlash(state.bestStartDate)} – ${formatDateSlash(state.bestEndDate)}`
+    : '尚無紀錄';
+
+  const activeRangeText = sInfo.activeStreak > 0
+    ? `${formatDateSlash(sInfo.startDate)} – ${formatDateSlash(sInfo.endDate)}`
+    : '完成任一單元即刻起算連續區間';
+
+  let todayStatusHtml = '';
+  if (todayLog) {
+    const timeSpan = todayLog.firstTime === '已打卡'
+      ? '今日已完成打卡'
+      : `今日起迄時間：${escapeHtml(todayLog.firstTime)} – ${escapeHtml(todayLog.lastTime)}`;
+    todayStatusHtml = `<div style="font-size:0.8rem; color:var(--status-ok); font-weight:700; margin-top:4px;">✓ ${timeSpan}（完成 ${todayLog.count || 1} 單元）</div>`;
+  } else if (sInfo.activeStreak > 0) {
+    todayStatusHtml = `<div style="font-size:0.78rem; color:var(--accent-amber); font-weight:700; margin-top:4px;">⏳ 今日尚未打卡 · 完成 1 單元即可推進至 ${formatDateSlash(today)}</div>`;
+  }
+
+  const calCells = [];
+  for (let i = 13; i >= 0; i--) {
+    const dStr = addDaysStr(today, -i);
+    const mmdd = dStr.slice(5).replace('-', '/');
+    const checked = !!log[dStr];
+    calCells.push(`
+      <div class="cal-cell ${checked ? 'checked' : ''}">
+        <span>${escapeHtml(mmdd)}</span>
+        <span>${checked ? '✓' : '·'}</span>
+      </div>
+    `);
+  }
+
+  const recentRowsHtml = logDatesDesc.length === 0
+    ? `<div style="font-size:0.82rem; color:var(--text-muted); text-align:center; padding:12px 0;">尚無練習打卡明細，開始第一場練習吧！</div>`
+    : logDatesDesc.slice(0, 10).map(dKey => {
+      const item = log[dKey] || {};
+      const timeLabel = (!item.firstTime || item.firstTime === '已打卡')
+        ? '歷史打卡紀錄'
+        : `${item.firstTime} – ${item.lastTime || item.firstTime}`;
+      return `
+        <div style="display:flex; align-items:center; justify-content:space-between; padding:9px 12px; border-radius:var(--radius-sm); background:var(--bg-subtle); border:1px solid var(--border-subtle); gap:8px;">
+          <div style="display:flex; flex-direction:column; gap:2px;">
+            <span style="font-family:var(--font-mono); font-size:0.84rem; font-weight:700; color:var(--text-primary);">${escapeHtml(formatDateSlash(dKey))}</span>
+            <span style="font-family:var(--font-mono); font-size:0.76rem; color:var(--brand-primary); font-weight:600;">🕒 起迄：${escapeHtml(timeLabel)}</span>
+          </div>
+          <span class="tag tag-ok" style="flex-shrink:0;">完成 ${item.count || 1} 單元</span>
+        </div>
+      `;
+    }).join('');
+
+  const body = document.getElementById('streakSheetBody');
+  body.innerHTML = `
+    <div style="padding:16px; border-radius:var(--radius-md); background:var(--bg-subtle); border:1.5px solid var(--brand-primary); display:flex; flex-direction:column; gap:4px;">
+      <div style="display:flex; align-items:baseline; justify-content:space-between;">
+        <span style="font-size:0.78rem; font-weight:700; color:var(--text-secondary);">目前連續天數</span>
+        <span style="font-family:var(--font-mono); font-size:1.55rem; font-weight:800; color:var(--accent-amber);">🔥 ${sInfo.activeStreak} 天</span>
+      </div>
+      <div style="font-size:0.84rem; font-weight:700; color:var(--text-primary);">
+        📅 連續起迄：${escapeHtml(activeRangeText)}
+      </div>
+      ${todayStatusHtml}
+    </div>
+
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+      <div style="padding:12px; border-radius:var(--radius-md); background:var(--bg-subtle); border:1px solid var(--border-subtle);">
+        <div style="font-size:0.74rem; color:var(--text-secondary); font-weight:700;">🏆 歷史最長連續</div>
+        <div style="font-family:var(--font-mono); font-size:1.15rem; font-weight:800; margin-top:3px;">${bestDays} 天</div>
+        <div style="font-family:var(--font-mono); font-size:0.7rem; color:var(--text-muted); margin-top:2px;">${escapeHtml(bestRange)}</div>
+      </div>
+      <div style="padding:12px; border-radius:var(--radius-md); background:var(--bg-subtle); border:1px solid var(--border-subtle);">
+        <div style="font-size:0.74rem; color:var(--text-secondary); font-weight:700;">📅 總累計打卡</div>
+        <div style="font-family:var(--font-mono); font-size:1.15rem; font-weight:800; margin-top:3px;">${totalCheckInDays} 天</div>
+        <div style="font-size:0.72rem; color:var(--text-muted); margin-top:2px;">累計完成 ${totalUnits} 單元</div>
+      </div>
+    </div>
+
+    <div>
+      <div class="field-label" style="margin-bottom:6px;">近 14 天打卡日曆</div>
+      <div class="cal-grid">${calCells.join('')}</div>
+    </div>
+
+    <div>
+      <div class="field-label" style="margin-bottom:6px;">近期每日練習起迄時間明細（最近 10 筆）</div>
+      <div style="display:flex; flex-direction:column; gap:6px;">
+        ${recentRowsHtml}
+      </div>
+    </div>
+  `;
+
+  document.getElementById('streakSheet').classList.add('open');
+}
+
 function syncCustomModelVisibility() {
   const sel = document.getElementById('geminiModelSelect');
   const inp = document.getElementById('customModelInput');
@@ -1818,6 +2043,12 @@ function bindEvents() {
   document.getElementById('closeStageSheetBtn').onclick = () => document.getElementById('stageSheet').classList.remove('open');
   document.getElementById('stageSheet').onclick = (e) => {
     if (e.target.id === 'stageSheet') e.currentTarget.classList.remove('open');
+  };
+
+  document.getElementById('openStreakSheetBtn').onclick = openStreakSheet;
+  document.getElementById('closeStreakSheetBtn').onclick = () => document.getElementById('streakSheet').classList.remove('open');
+  document.getElementById('streakSheet').onclick = (e) => {
+    if (e.target.id === 'streakSheet') e.currentTarget.classList.remove('open');
   };
 
   document.getElementById('missingKeyPill').onclick = openSettingsModal;
