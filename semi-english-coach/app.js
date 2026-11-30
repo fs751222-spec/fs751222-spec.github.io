@@ -9,28 +9,28 @@ const API_KEY_STORAGE = 'semicoach_gemini_api_key';
 /* -------------------- Curated Built-in Flashcards (22 Cards) -------------------- */
 
 const BUILTIN_CARDS = [
-  { id: 't1', cat: 'toeic', term: 'postpone ↔ push back / reschedule', zh: '【多益 900 同義替換】延後會議或保養排程（Part 3 & 7 必考）', ex: 'Due to a delayed shipment of spare parts, we had to push back the scheduled inspection until Friday.' },
-  { id: 't2', cat: 'toeic', term: 'malfunction ↔ out of order / defective', zh: '【多益 900 同義替換】設備異常故障（聽力講 out of order，選項換 malfunctioning）', ex: 'Please submit a maintenance ticket immediately if any assembly tool begins to malfunction.' },
-  { id: 't3', cat: 'toeic', term: 'mandatory ↔ compulsory / required', zh: '【多益 900 同義替換】強制規定的（如潔淨室安全簡報或防護裝備）', ex: 'Attending the annual safety briefing is mandatory for all engineers entering the cleanroom.' },
-  { id: 't4', cat: 'toeic', term: 'tentative ↔ subject to change', zh: '【多益 900 同義替換】暫定的（排程尚未最終確認，Part 7 常考陷阱）', ex: 'Attached is the tentative agenda for the headquarters audit; final times remain subject to change.' },
-  { id: 't5', cat: 'toeic', term: 'reimburse ↔ cover travel expenses', zh: '【多益 900 同義替換】核銷報帳（外商出差支援機台必備詞）', ex: 'Keep all original receipts so accounting can reimburse your travel expenses.' },
-  { id: 't6', cat: 'toeic', term: 'complimentary ↔ free of charge', zh: '【多益 900 同義替換】免費提供的（保固期免費檢測或研討會福利）', ex: 'The vendor offered a complimentary diagnostic check under our warranty agreement.' },
-  { id: 'b1', cat: 'semi', term: 'Unscheduled Downtime (UDT) vs. PM', zh: '非預期當機 vs. 預防性保養（外商設備最核心 KPI）', ex: 'Our primary goal this quarter is cutting unscheduled downtime after wet-clean PMs.' },
-  { id: 'b2', cat: 'semi', term: 'MTBF / MTTR', zh: '平均故障間隔（可靠度）／平均修復時間（FSE 戰力指標）', ex: 'Using the pre-check SOP reduced our average MTTR by 30 minutes.' },
-  { id: 'b3', cat: 'semi', term: 'Throughput (WPH - Wafers Per Hour)', zh: '每小時晶圓產出片數（客戶產線最敏感效能指標）', ex: 'This recipe widens the process window while keeping throughput steady at 85 WPH.' },
-  { id: 'b4', cat: 'semi', term: 'Chamber Seasoning / Conditioning', zh: '開腔保養後的暖腔／預鍍膜穩定流程，跳過極易微粒超標', ex: 'Skipping the 90-minute chamber seasoning carries a high risk of particle excursion.' },
-  { id: 'b5', cat: 'semi', term: 'Process Window & Recipe Margin', zh: '製程容許視窗（參數偏移多少仍能維持良率）', ex: 'At advanced nodes, the EUV focus-exposure process window becomes very narrow.' },
-  { id: 'b6', cat: 'semi', term: 'Wafer Scrap / Lot on Hold', zh: '晶圓報廢（產線天條）／整批貨暫扣等待工程判定', ex: 'The hardware interlock tripped in time, preventing wafer scrap and putting the lot on hold.' },
-  { id: 'b7', cat: 'rca', term: 'Particle / Defect Excursion', zh: '微粒或缺陷數突發性飆高超標', ex: 'We observed a sudden particle excursion on Chamber B right after swapping the O-ring.' },
-  { id: 'b8', cat: 'rca', term: 'Containment Action vs. Root Cause', zh: '緊急止血措施（先控制災情）vs. 根本原因', ex: 'As an immediate containment action, we took Chamber C offline while isolating the root cause.' },
-  { id: 'b9', cat: 'rca', term: 'Rule Out (Eliminate a Hypothesis)', zh: '排查中排除某項可能原因（回報邏輯必備動詞片語）', ex: 'We swapped the RF match box and the alarm persisted, so we can rule out the match network.' },
-  { id: 'b10', cat: 'rca', term: 'Intermittent Glitch / Hard to Reproduce', zh: '偶發性異常／難以穩定重現的故障', ex: 'It looks like an intermittent pressure sensor glitch triggered under high thermal load.' },
-  { id: 'b11', cat: 'rca', term: 'Escalate to L2 / Global HQ Support', zh: '升級通報給二線支援或國外原廠研發團隊', ex: 'If the helium leak test passes, we will escalate the diagnostic logs to our Eindhoven L3 team.' },
-  { id: 'b12', cat: 'concall', term: 'Sorry to jump in here, [Name]—', zh: '【會議插話】多人跨國會議中禮貌切入補充關鍵資訊', ex: 'Sorry to jump in here, Marc—before we move off the vacuum alarm, let me share one local log finding.' },
-  { id: 'b13', cat: 'concall', term: 'Just to make sure we are aligned...', zh: '【確認數字】聽不清重口音時，用對齊規格取代尷尬的 Pardon?', ex: 'Just to make sure we are aligned on the threshold, did you say 12 millitorr or 20 millitorr?' },
-  { id: 'b14', cat: 'concall', term: 'I understand the urgency; however...', zh: '【禮貌 Push Back】先同理急迫感，再用良率風險與 SOP 守住底線', ex: 'I completely understand the urgency to recover the tool; however, skipping calibration risks wafer scrap.' },
-  { id: 'b15', cat: 'concall', term: 'Let me verify the trace and circle back by...', zh: '【爭取查證】不瞎猜，給出明確查證動作與回報時間點', ex: 'I do not want to guess without raw data—let me pull the RF trace and circle back by 3 PM.' },
-  { id: 'b16', cat: 'concall', term: 'Let me quickly recap our action items.', zh: '【收斂結論】掛電話前主動複誦雙方分工與 ETA，展現 Ownership', ex: 'Before we drop off, let me quickly recap our top two action items and target ETA.' }
+  { id: 't1', cat: 'toeic', term: 'postpone ↔ push back / reschedule', ipa: '/poʊstˈpoʊn/ v.', zh: '【多益 900 同義替換】延後會議或保養排程（Part 3 & 7 必考）', ex: 'Due to a delayed shipment of spare parts, we had to push back the scheduled inspection until Friday.' },
+  { id: 't2', cat: 'toeic', term: 'malfunction ↔ out of order / defective', ipa: '/ˌmælˈfʌŋkʃən/ v./n.', zh: '【多益 900 同義替換】設備異常故障（聽力講 out of order，選項換 malfunctioning）', ex: 'Please submit a maintenance ticket immediately if any assembly tool begins to malfunction.' },
+  { id: 't3', cat: 'toeic', term: 'mandatory ↔ compulsory / required', ipa: '/ˈmændəˌtɔːri/ adj.', zh: '【多益 900 同義替換】強制規定的（如潔淨室安全簡報或防護裝備）', ex: 'Attending the annual safety briefing is mandatory for all engineers entering the cleanroom.' },
+  { id: 't4', cat: 'toeic', term: 'tentative ↔ subject to change', ipa: '/ˈtentətɪv/ adj.', zh: '【多益 900 同義替換】暫定的（排程尚未最終確認，Part 7 常考陷阱）', ex: 'Attached is the tentative agenda for the headquarters audit; final times remain subject to change.' },
+  { id: 't5', cat: 'toeic', term: 'reimburse ↔ cover travel expenses', ipa: '/ˌriːɪmˈbɜːrs/ v.', zh: '【多益 900 同義替換】核銷報帳（外商出差支援機台必備詞）', ex: 'Keep all original receipts so accounting can reimburse your travel expenses.' },
+  { id: 't6', cat: 'toeic', term: 'complimentary ↔ free of charge', ipa: '/ˌkɑːmplɪˈmentəri/ adj.', zh: '【多益 900 同義替換】免費提供的（保固期免費檢測或研討會福利）', ex: 'The vendor offered a complimentary diagnostic check under our warranty agreement.' },
+  { id: 'b1', cat: 'semi', term: 'Unscheduled Downtime (UDT) vs. PM', ipa: '/ʌnˈskedʒuːld ˈdaʊntaɪm/', zh: '非預期當機 vs. 預防性保養（外商設備最核心 KPI）', ex: 'Our primary goal this quarter is cutting unscheduled downtime after wet-clean PMs.' },
+  { id: 'b2', cat: 'semi', term: 'MTBF / MTTR', ipa: '/ˌem tiː biː ˈef/ · /ˈef/', zh: '平均故障間隔（可靠度）／平均修復時間（FSE 戰力指標）', ex: 'Using the pre-check SOP reduced our average MTTR by 30 minutes.' },
+  { id: 'b3', cat: 'semi', term: 'Throughput (WPH)', ipa: '/ˈθruːpʊt/ n.', zh: '每小時晶圓產出片數（客戶產線最敏感效能指標）', ex: 'This recipe widens the process window while keeping throughput steady at 85 WPH.' },
+  { id: 'b4', cat: 'semi', term: 'Chamber Seasoning / Conditioning', ipa: '/ˈtʃeɪmbər ˈsiːzənɪŋ/', zh: '開腔保養後的暖腔／預鍍膜穩定流程，跳過極易微粒超標', ex: 'Skipping the 90-minute chamber seasoning carries a high risk of particle excursion.' },
+  { id: 'b5', cat: 'semi', term: 'Process Window & Recipe Margin', ipa: '/ˈprɑːses ˈwɪndoʊ/', zh: '製程容許視窗（參數偏移多少仍能維持良率）', ex: 'At advanced nodes, the EUV focus-exposure process window becomes very narrow.' },
+  { id: 'b6', cat: 'semi', term: 'Wafer Scrap / Lot on Hold', ipa: '/ˈweɪfər skræp/', zh: '晶圓報廢（產線天條）／整批貨暫扣等待工程判定', ex: 'The hardware interlock tripped in time, preventing wafer scrap and putting the lot on hold.' },
+  { id: 'b7', cat: 'rca', term: 'Particle / Defect Excursion', ipa: '/ɪkˈskɜːrʒən/ n.', zh: '微粒或缺陷數突發性飆高超標', ex: 'We observed a sudden particle excursion on Chamber B right after swapping the O-ring.' },
+  { id: 'b8', cat: 'rca', term: 'Containment Action vs. Root Cause', ipa: '/kənˈteɪnmənt ˈækʃən/', zh: '緊急止血措施（先控制災情）vs. 根本原因', ex: 'As an immediate containment action, we took Chamber C offline while isolating the root cause.' },
+  { id: 'b9', cat: 'rca', term: 'Rule Out (Eliminate a Hypothesis)', ipa: '/ruːl aʊt/ phr.v.', zh: '排查中排除某項可能原因（回報邏輯必備動詞片語）', ex: 'We swapped the RF match box and the alarm persisted, so we can rule out the match network.' },
+  { id: 'b10', cat: 'rca', term: 'Intermittent Glitch', ipa: '/ˌɪntərˈmɪtənt ɡlɪtʃ/', zh: '偶發性異常／難以穩定重現的故障', ex: 'It looks like an intermittent pressure sensor glitch triggered under high thermal load.' },
+  { id: 'b11', cat: 'rca', term: 'Escalate to L2 / Global HQ', ipa: '/ˈeskəleɪt/ v.', zh: '升級通報給二線支援或國外原廠研發團隊', ex: 'If the helium leak test passes, we will escalate the diagnostic logs to our Eindhoven L3 team.' },
+  { id: 'b12', cat: 'concall', term: 'Sorry to jump in here—', ipa: '/dʒʌmp ɪn/ phr.', zh: '【會議插話】多人跨國會議中禮貌切入補充關鍵資訊', ex: 'Sorry to jump in here, Marc—before we move off the vacuum alarm, let me share one local log finding.' },
+  { id: 'b13', cat: 'concall', term: 'Just to make sure we are aligned...', ipa: '/əˈlaɪnd/ adj.', zh: '【確認數字】聽不清重口音時，用對齊規格取代尷尬的 Pardon?', ex: 'Just to make sure we are aligned on the threshold, did you say 12 millitorr or 20 millitorr?' },
+  { id: 'b14', cat: 'concall', term: 'I understand the urgency; however...', ipa: '/ˈɜːrdʒənsi/ n.', zh: '【禮貌 Push Back】先同理急迫感，再用良率風險與 SOP 守住底線', ex: 'I completely understand the urgency to recover the tool; however, skipping calibration risks wafer scrap.' },
+  { id: 'b15', cat: 'concall', term: 'verify the trace and circle back', ipa: '/ˈsɜːrkəl bæk/ phr.', zh: '【爭取查證】不瞎猜，給出明確查證動作與回報時間點', ex: 'I do not want to guess without raw data—let me pull the RF trace and circle back by 3 PM.' },
+  { id: 'b16', cat: 'concall', term: 'recap our action items', ipa: '/ˈriːkæp/ v.', zh: '【收斂結論】掛電話前主動複誦雙方分工與 ETA，展現 Ownership', ex: 'Before we drop off, let me quickly recap our top two action items and target ETA.' }
 ];
 
 /* -------------------- Offline Fallback Passages (Zero-Wait Instant Play) -------------------- */
@@ -56,9 +56,9 @@ const OFFLINE_PASSAGES = {
       }
     ],
     terms: [
-      { term: 'prior to (= before)', zh: '【多益必考】在……之前（正式商務介系詞）', ex: 'All safety interlocks must be verified prior to chamber startup.' },
-      { term: 'behind schedule', zh: '【多益高頻】進度落後於預定時程', ex: 'The facility expansion is running two weeks behind schedule.' },
-      { term: 'despite vs. although', zh: '【文法魔王】儘管（despite + N / although + S+V）', ex: 'Despite the tight timeline, we finished the full helium leak check.' }
+      { term: 'prior to', ipa: '/ˈpraɪər tuː/ prep.', zh: '【多益必考】在……之前（= before）', ex: 'All safety interlocks must be verified prior to chamber startup.' },
+      { term: 'behind schedule', ipa: '/bɪˈhaɪnd ˈskedʒuːl/', zh: '【多益高頻】進度落後於預定時程', ex: 'The facility expansion is running two weeks behind schedule.' },
+      { term: 'anomalous', ipa: '/əˈnɑːmələs/ adj.', zh: '【多益＆工程雙棲】異常的、偏離常規的', ex: 'Engineers must manually verify any anomalous sensor readings.' }
     ]
   },
   SEMI_BRIEF: {
@@ -91,9 +91,9 @@ const OFFLINE_PASSAGES = {
       }
     ],
     terms: [
-      { term: 'Pump-down', zh: '關腔後抽真空至基準壓力的過程', ex: 'Pump-down took longer than expected, indicating a minor O-ring leak.' },
-      { term: 'Dummy Wafer', zh: '用於暖腔與測試的非產品控片', ex: 'We ran 20 dummy wafers to condition the chamber after PM.' },
-      { term: 'Etch Rate Drift', zh: '蝕刻速率偏離基準規格的現象', ex: 'Wall temperature fluctuation caused noticeable etch rate drift.' }
+      { term: 'pump-down', ipa: '/ˈpʌmp daʊn/ n.', zh: '關腔後抽真空至基準壓力的過程', ex: 'Pump-down took longer than expected, indicating a minor O-ring leak.' },
+      { term: 'dummy wafer', ipa: '/ˈdʌmi ˈweɪfər/ n.', zh: '用於暖腔與測試的非產品控片', ex: 'We ran 20 dummy wafers to condition the chamber after PM.' },
+      { term: 'adsorb', ipa: '/ædˈsɔːrb/ v.', zh: '（水氣或分子於腔壁表面）吸附', ex: 'Moisture adsorbs onto quartz parts when the chamber is opened.' }
     ]
   }
 };
@@ -380,12 +380,15 @@ function populateVoices() {
   }).join('');
 }
 
-function speakEnglish(text) {
+let lastWordSpoken = '';
+let lastWordSpokenAt = 0;
+
+function speakEnglish(text, rateOverride = null) {
   if (!('speechSynthesis' in window) || !text) return;
   window.speechSynthesis.cancel();
   const utter = new SpeechSynthesisUtterance(text);
   utter.lang = 'en-US';
-  utter.rate = parseFloat(state.speechRate || '1.0');
+  utter.rate = rateOverride !== null ? rateOverride : parseFloat(state.speechRate || '1.0');
   if (state.voiceURI && availableVoices.length > 0) {
     const found = availableVoices.find(v => v.voiceURI === state.voiceURI);
     if (found) {
@@ -396,8 +399,109 @@ function speakEnglish(text) {
   window.speechSynthesis.speak(utter);
 }
 
+function cleanTermForSpeech(rawTerm) {
+  return String(rawTerm || '')
+    .replace(/\(=.*?\)/g, '')
+    .replace(/\[.*?\]/g, '')
+    .replace(/[↔/]/g, ', ')
+    .replace(/\bvs\.\b/gi, 'versus')
+    .replace(/[—…]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function speakWord(rawTerm, forceSlow = false) {
+  const spoken = cleanTermForSpeech(rawTerm);
+  if (!spoken) return;
+  const now = Date.now();
+  const isRepeatTap = !forceSlow && lastWordSpoken === spoken && (now - lastWordSpokenAt) < 3800;
+  const slowMode = forceSlow || isRepeatTap;
+  lastWordSpoken = slowMode ? '' : spoken;
+  lastWordSpokenAt = now;
+
+  speakEnglish(spoken, slowMode ? 0.64 : 0.92);
+  if (slowMode) {
+    showToast(`🐢 慢速清晰發音：${spoken}`);
+  }
+}
+
 function stopSpeaking() {
   if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+}
+
+async function backfillMissingPhonetics() {
+  const missing = (state.customCards || []).filter(c => c && c.term && !c.ipa);
+  if (missing.length === 0) return;
+
+  // Path 1: Use Gemini API to batch-fill accurate American IPA + POS for all existing AI cards
+  if (getApiKey()) {
+    try {
+      const schema = {
+        type: 'OBJECT',
+        properties: {
+          items: {
+            type: 'ARRAY',
+            items: {
+              type: 'OBJECT',
+              properties: {
+                term: { type: 'STRING' },
+                ipa: { type: 'STRING' }
+              },
+              required: ['term', 'ipa']
+            }
+          }
+        },
+        required: ['items']
+      };
+      const termsToLookup = missing.slice(0, 25).map(c => c.term);
+      const res = await callGemini({
+        contents: [{
+          role: 'user',
+          parts: [{
+            text: `Provide standard American English IPA phonetic transcription in slashes plus brief part-of-speech (e.g. "/dɪˈspætʃ/ v./n." or "/prəˈkjʊrmənt/ n.") for each of these vocabulary terms:\n${JSON.stringify(termsToLookup)}`
+          }]
+        }],
+        jsonSchema: schema
+      });
+
+      let updated = false;
+      (res.items || []).forEach(item => {
+        const target = (state.customCards || []).find(c => !c.ipa && c.term.toLowerCase() === String(item.term || '').toLowerCase());
+        if (target && item.ipa) {
+          target.ipa = item.ipa;
+          updated = true;
+        }
+      });
+
+      if (updated) {
+        saveState();
+        renderReviewTab();
+        if (player.open && player.mode === 'flip') renderFlipDeckStep();
+      }
+      return;
+    } catch (_) {}
+  }
+
+  // Path 2: Zero-key fallback via Free Dictionary API for single words
+  let updated = false;
+  for (const card of missing.slice(0, 10)) {
+    const headword = cleanTermForSpeech(card.term).split(/[,\s]+/)[0];
+    if (!headword) continue;
+    try {
+      const r = await fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(headword)}`);
+      if (!r.ok) continue;
+      const arr = await r.json();
+      const phonetic = arr?.[0]?.phonetic || arr?.[0]?.phonetics?.find(p => p.text)?.text || '';
+      if (phonetic) {
+        card.ipa = phonetic;
+        updated = true;
+      }
+    } catch (_) {}
+  }
+  if (updated) {
+    saveState();
+    renderReviewTab();
+  }
 }
 
 /* -------------------- Daily Auto-Rotating Plan Computation -------------------- */
@@ -632,17 +736,27 @@ function renderReviewTab() {
         <div class="vocab-row-top">
           <div style="min-width:0;">
             <span class="tag ${c.cat === 'ai' ? 'tag-amber' : ''}" style="margin-bottom:4px;">${catNames[c.cat] || '實戰詞彙'}</span>
-            <div class="vocab-term">${escapeHtml(c.term)}</div>
+            <div class="vocab-term-line">
+              <span class="vocab-term">${escapeHtml(c.term)}</span>
+              ${c.ipa ? `<span class="vocab-ipa">${escapeHtml(c.ipa)}</span>` : ''}
+            </div>
             <div class="vocab-zh">${escapeHtml(c.zh)}</div>
           </div>
           <div style="display:flex; gap:6px; flex-shrink:0;">
-            <button type="button" class="icon-circle-btn speak-vocab-btn" data-text="${escapeHtml(c.ex)}" aria-label="朗讀例句">🔊</button>
+            <button type="button" class="icon-circle-btn speak-word-btn" data-term="${escapeHtml(c.term)}" title="單字發音（連按兩下慢速）" aria-label="單字發音">🔊</button>
             <button type="button" class="btn ${isDone ? 'btn-soft' : 'btn-secondary'} btn-sm toggle-master-btn" data-id="${c.id}">
               ${isDone ? '已熟 ✓' : '待練'}
             </button>
           </div>
         </div>
-        ${exp ? `<div class="vocab-ex">"${escapeHtml(c.ex)}"</div>` : ''}
+        ${exp ? `
+          <div class="vocab-ex">
+            <div>"${escapeHtml(c.ex)}"</div>
+            <div class="vocab-ex-footer">
+              <button type="button" class="btn btn-soft btn-sm speak-ex-btn" data-ex="${escapeHtml(c.ex)}" style="min-height:28px; padding:3px 10px; font-family:var(--font-sans);">🔊 聽整句例句</button>
+            </div>
+          </div>
+        ` : ''}
       </div>
     `;
   }).join('');
@@ -762,10 +876,11 @@ async function generateFreshPassageInPlayer(readerKey, todayKey) {
           type: 'OBJECT',
           properties: {
             term: { type: 'STRING' },
+            ipa: { type: 'STRING', description: 'American IPA phonetic transcription in slashes plus part-of-speech, e.g. "/dɪˈspætʃ/ v./n."' },
             zh: { type: 'STRING' },
             ex: { type: 'STRING' }
           },
-          required: ['term', 'zh', 'ex']
+          required: ['term', 'ipa', 'zh', 'ex']
         }
       }
     },
@@ -780,16 +895,16 @@ async function generateFreshPassageInPlayer(readerKey, todayKey) {
 
   if (readerKey === 'TOEIC_P5') {
     badge = '🎯 多益 900+ Part 5 秒殺特訓';
-    prompt = `Generate a fresh New TOEIC 900+ Gold Certificate drill set in a tech/manufacturing workplace context (date seed: ${Date.now()}).${avoidClause} In "body", write a crisp 95-word internal notice or email. In "quizzes", create 3 challenging Part 5 incomplete-sentence questions (testing part-of-speech 5-second solving, conjunction vs preposition traps, or advanced business collocations) with 4 options labeled (A)-(D), exact 0-3 answerIdx, and Traditional Chinese speed-solving tips in expZh. Put key grammar summary in takeawayZh (starting with 💡) and 3 TOEIC paraphrasing pairs in "terms".`;
+    prompt = `Generate a fresh New TOEIC 900+ Gold Certificate drill set in a tech/manufacturing workplace context (date seed: ${Date.now()}).${avoidClause} In "body", write a crisp 95-word internal notice or email. In "quizzes", create 3 challenging Part 5 incomplete-sentence questions (testing part-of-speech 5-second solving, conjunction vs preposition traps, or advanced business collocations) with 4 options labeled (A)-(D), exact 0-3 answerIdx, and Traditional Chinese speed-solving tips in expZh. Put key grammar summary in takeawayZh (starting with 💡) and 3 high-value TOEIC vocabulary/paraphrasing items (with American IPA in "ipa") in "terms".`;
   } else if (readerKey === 'TOEIC_P7') {
     badge = '🎯 多益 900+ Part 7 雙篇閱讀';
-    prompt = `Generate a fresh New TOEIC Part 7 Double-Passage set (~185 words total in "body", e.g. Email 1 + Email 2 / Schedule) in a global electronics or equipment company.${avoidClause} In "quizzes", write 2 high-scoring questions requiring cross-referencing both passages and synonym paraphrasing, 4 options (A)-(D), exact 0-3 answerIdx, and Traditional Chinese explanations. Include takeawayZh (starting with 💡) and 3 paraphrasing pairs in "terms".`;
+    prompt = `Generate a fresh New TOEIC Part 7 Double-Passage set (~185 words total in "body", e.g. Email 1 + Email 2 / Schedule) in a global electronics or equipment company.${avoidClause} In "quizzes", write 2 high-scoring questions requiring cross-referencing both passages and synonym paraphrasing, 4 options (A)-(D), exact 0-3 answerIdx, and Traditional Chinese explanations. Include takeawayZh (starting with 💡) and 3 key TOEIC terms (with American IPA in "ipa") in "terms".`;
   } else if (readerKey === 'VENDOR_TEST') {
     badge = '🧪 外商適性英檢（領思風格）';
-    prompt = `Generate a corporate Cambridge Linguaskill / foreign vendor English reading & cloze passage (~165 words in "body") set in a semiconductor vendor workplace.${avoidClause} Include 2 nuanced multiple-choice questions (4 options A-D), Traditional Chinese takeawayZh, and 3 workplace phrases in "terms".`;
+    prompt = `Generate a corporate Cambridge Linguaskill / foreign vendor English reading & cloze passage (~165 words in "body") set in a semiconductor vendor workplace.${avoidClause} Include 2 nuanced multiple-choice questions (4 options A-D), Traditional Chinese takeawayZh, and 3 workplace terms (with American IPA in "ipa") in "terms".`;
   } else {
     badge = '🔬 半導體外商技術精讀';
-    prompt = `Write a crisp 175-word semiconductor equipment brief on "${readerKey}" in authentic ASML / Applied Materials / Lam Research engineering style for a STEM engineer new to fabs.${avoidClause} Include 2 multiple-choice comprehension questions (4 options A-D), Traditional Chinese engineering takeawayZh (starting with 💡), and 3 essential fab terms in "terms".`;
+    prompt = `Write a crisp 175-word semiconductor equipment brief on "${readerKey}" in authentic ASML / Applied Materials / Lam Research engineering style for a STEM engineer new to fabs.${avoidClause} Include 2 multiple-choice comprehension questions (4 options A-D), Traditional Chinese engineering takeawayZh (starting with 💡), and 3 essential fab terms (with American IPA in "ipa") in "terms".`;
   }
 
   try {
@@ -849,7 +964,7 @@ function renderReaderStep() {
   document.getElementById('playerStepLabel').textContent = `步驟 ${player.stepIdx + 1} / ${totalSteps}`;
 
   utilBtn.style.display = 'inline-flex';
-  utilBtn.textContent = '🔊 朗讀';
+  utilBtn.textContent = '🔊 朗讀全文';
   utilBtn.onclick = () => speakEnglish(`${art.title}. ${art.body}`);
 
   // STEP 0: Clean Passage Screen (Zero Spoilers!)
@@ -955,25 +1070,36 @@ function renderReaderStep() {
     <div class="passage-sheet">
       <div style="font-size:0.9rem; line-height:1.65;">${escapeHtml(art.takeawayZh)}</div>
     </div>
-    <div class="section-label">本篇必學同義替換／術語（完成後自動收入字卡庫）</div>
+    <div class="section-label">本篇必學詞彙（點 🔊 聽單字，連按兩下慢速音節）</div>
     <div style="display:flex; flex-direction:column; gap:8px;">
       ${(art.terms || []).map(t => `
         <div class="vocab-row" style="cursor:default;">
           <div class="vocab-row-top">
             <div>
-              <div class="vocab-term">${escapeHtml(t.term)}</div>
+              <div class="vocab-term-line">
+                <span class="vocab-term">${escapeHtml(t.term)}</span>
+                ${t.ipa ? `<span class="vocab-ipa">${escapeHtml(t.ipa)}</span>` : ''}
+              </div>
               <div class="vocab-zh">${escapeHtml(t.zh)}</div>
             </div>
-            <button type="button" class="icon-circle-btn speak-term-btn" data-text="${escapeHtml(t.ex)}">🔊</button>
+            <button type="button" class="icon-circle-btn harvest-word-btn" data-term="${escapeHtml(t.term)}" aria-label="單字發音">🔊</button>
           </div>
-          <div class="vocab-ex">"${escapeHtml(t.ex)}"</div>
+          <div class="vocab-ex">
+            <div>"${escapeHtml(t.ex)}"</div>
+            <div class="vocab-ex-footer">
+              <button type="button" class="btn btn-soft btn-sm harvest-ex-btn" data-ex="${escapeHtml(t.ex)}" style="min-height:28px; padding:3px 10px; font-family:var(--font-sans);">🔊 聽整句例句</button>
+            </div>
+          </div>
         </div>
       `).join('')}
     </div>
   `;
 
-  stageEl.querySelectorAll('.speak-term-btn').forEach(b => {
-    b.onclick = () => speakEnglish(b.dataset.text);
+  stageEl.querySelectorAll('.harvest-word-btn').forEach(b => {
+    b.onclick = () => speakWord(b.dataset.term);
+  });
+  stageEl.querySelectorAll('.harvest-ex-btn').forEach(b => {
+    b.onclick = () => speakEnglish(b.dataset.ex);
   });
 
   dockEl.innerHTML = `
@@ -989,6 +1115,7 @@ function renderReaderStep() {
           id: 'ai_' + Date.now() + '_' + idx,
           cat: 'ai',
           term: t.term,
+          ipa: t.ipa || '',
           zh: t.zh,
           ex: t.ex
         });
@@ -1359,8 +1486,13 @@ async function finishVoiceCallAndExtract() {
         type: 'ARRAY',
         items: {
           type: 'OBJECT',
-          properties: { term: { type: 'STRING' }, zh: { type: 'STRING' }, ex: { type: 'STRING' } },
-          required: ['term', 'zh', 'ex']
+          properties: {
+            term: { type: 'STRING' },
+            ipa: { type: 'STRING', description: 'American IPA phonetic transcription in slashes plus part-of-speech, e.g. "/dɪˈspætʃ/ v./n."' },
+            zh: { type: 'STRING' },
+            ex: { type: 'STRING' }
+          },
+          required: ['term', 'ipa', 'zh', 'ex']
         }
       }
     },
@@ -1374,7 +1506,7 @@ async function finishVoiceCallAndExtract() {
       contents: [{
         role: 'user',
         parts: [{
-          text: `Review our voice session transcript:\n\n${transcript}\n\n1. Upgrade up to 3 sentences spoken by Learner into natural, high-impact TOEIC 900+ / foreign semiconductor engineer English (explain why in Traditional Chinese in reasonZh).\n2. Extract 3 key phrases/terms from this session into flashcards.`
+          text: `Review our voice session transcript:\n\n${transcript}\n\n1. Upgrade up to 3 sentences spoken by Learner into natural, high-impact TOEIC 900+ / foreign semiconductor engineer English (explain why in Traditional Chinese in reasonZh).\n2. Extract 3 key phrases/terms from this session into flashcards (with American IPA in "ipa").`
         }]
       }],
       jsonSchema: schema
@@ -1389,7 +1521,7 @@ async function finishVoiceCallAndExtract() {
     (res.newCards || []).forEach((c, i) => {
       const exists = getAllCards().some(x => x.term.toLowerCase() === c.term.toLowerCase());
       if (!exists) {
-        state.customCards.unshift({ id: 'ai_' + Date.now() + '_' + i, cat: 'ai', term: c.term, zh: c.zh, ex: c.ex });
+        state.customCards.unshift({ id: 'ai_' + Date.now() + '_' + i, cat: 'ai', term: c.term, ipa: c.ipa || '', zh: c.zh, ex: c.ex });
       }
     });
 
@@ -1442,8 +1574,8 @@ function renderFlipDeckStep() {
   document.getElementById('playerStepLabel').textContent = `字卡 ${player.deckIdx + 1} / ${player.deck.length}`;
 
   utilBtn.style.display = 'inline-flex';
-  utilBtn.textContent = '🔊 發音';
-  utilBtn.onclick = () => speakEnglish(player.flipped ? card.ex : card.term.split('↔')[0]);
+  utilBtn.textContent = '🐢 慢速單字';
+  utilBtn.onclick = () => speakWord(card.term, true);
 
   const catNames = { toeic: '🎯 多益 900+ 同義替換', semi: '🔬 設備製程', rca: '🚨 異常排查', concall: '🌍 會議攻防', ai: '✨ AI 專屬新增' };
 
@@ -1452,20 +1584,41 @@ function renderFlipDeckStep() {
       <span class="tag">${catNames[card.cat] || '核心詞彙'}</span>
       ${!player.flipped ? `
         <div class="flip-term-big">${escapeHtml(card.term)}</div>
-        <span style="font-size:0.8rem; color:var(--text-muted); margin-top:8px;">👆 點擊卡片翻面看語境與例句</span>
+        ${card.ipa ? `<div class="vocab-ipa" style="font-size:0.95rem;">${escapeHtml(card.ipa)}</div>` : ''}
+        <div style="display:flex; gap:8px; margin-top:6px;">
+          <button id="flipSpeakWordBtn" type="button" class="btn btn-soft btn-sm">🔊 單字發音</button>
+          <button id="flipSpeakSlowBtn" type="button" class="btn btn-secondary btn-sm">🐢 慢速音節</button>
+        </div>
+        <span style="font-size:0.8rem; color:var(--text-muted); margin-top:8px;">👆 點擊卡片空白處翻面看中文與例句</span>
       ` : `
-        <div style="font-size:1.05rem; font-weight:700; color:var(--brand-primary);">${escapeHtml(card.zh)}</div>
-        <div class="vocab-ex" style="width:100%; text-align:left; font-size:0.86rem;">"${escapeHtml(card.ex)}"</div>
-        <span style="font-size:0.76rem; color:var(--text-muted);">點擊卡片可翻回正面</span>
+        <div style="font-weight:800; font-size:1.05rem;">${escapeHtml(card.term)}</div>
+        ${card.ipa ? `<div class="vocab-ipa">${escapeHtml(card.ipa)}</div>` : ''}
+        <div style="font-size:1.02rem; font-weight:700; color:var(--brand-primary);">${escapeHtml(card.zh)}</div>
+        <div class="vocab-ex" style="width:100%; text-align:left; font-size:0.86rem;">
+          <div>"${escapeHtml(card.ex)}"</div>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; justify-content:center;">
+          <button id="flipBackWordBtn" type="button" class="btn btn-secondary btn-sm">🔊 唸單字</button>
+          <button id="flipBackExBtn" type="button" class="btn btn-soft btn-sm">🔊 聽整句例句</button>
+        </div>
       `}
     </div>
   `;
 
-  document.getElementById('activeFlipCard').onclick = () => {
+  document.getElementById('activeFlipCard').onclick = (e) => {
+    if (e.target.closest('button')) return;
     player.flipped = !player.flipped;
-    if (player.flipped) speakEnglish(card.ex);
     renderFlipDeckStep();
   };
+
+  const wBtn = document.getElementById('flipSpeakWordBtn');
+  if (wBtn) wBtn.onclick = (e) => { e.stopPropagation(); speakWord(card.term, false); };
+  const sBtn = document.getElementById('flipSpeakSlowBtn');
+  if (sBtn) sBtn.onclick = (e) => { e.stopPropagation(); speakWord(card.term, true); };
+  const bwBtn = document.getElementById('flipBackWordBtn');
+  if (bwBtn) bwBtn.onclick = (e) => { e.stopPropagation(); speakWord(card.term, false); };
+  const beBtn = document.getElementById('flipBackExBtn');
+  if (beBtn) beBtn.onclick = (e) => { e.stopPropagation(); speakEnglish(card.ex); };
 
   dockEl.innerHTML = `
     <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
@@ -1710,10 +1863,16 @@ function bindEvents() {
   };
 
   document.getElementById('vocabCompactList').onclick = (e) => {
-    const spk = e.target.closest('.speak-vocab-btn');
-    if (spk) {
+    const spkWord = e.target.closest('.speak-word-btn');
+    if (spkWord) {
       e.stopPropagation();
-      speakEnglish(spk.dataset.text);
+      speakWord(spkWord.dataset.term);
+      return;
+    }
+    const spkEx = e.target.closest('.speak-ex-btn');
+    if (spkEx) {
+      e.stopPropagation();
+      speakEnglish(spkEx.dataset.ex);
       return;
     }
     const mst = e.target.closest('.toggle-master-btn');
@@ -1788,6 +1947,7 @@ function init() {
   renderTodayTab();
   renderPracticeTab();
   renderReviewTab();
+  backfillMissingPhonetics();
 
   if ('speechSynthesis' in window) {
     populateVoices();
