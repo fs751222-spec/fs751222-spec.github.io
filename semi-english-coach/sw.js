@@ -1,4 +1,4 @@
-const CACHE_NAME = 'semicoach-pwa-v8';
+const CACHE_NAME = 'semicoach-pwa-v9';
 const APP_ASSETS = [
   './',
   './index.html',
@@ -27,7 +27,7 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
-  if (url.hostname.includes('googleapis.com') || event.request.method !== 'GET') {
+  if (url.origin !== self.location.origin || event.request.method !== 'GET') {
     return;
   }
   event.respondWith(

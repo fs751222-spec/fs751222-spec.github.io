@@ -260,8 +260,14 @@
       </div>
 
       <div>
-        <label for="ttsVoiceSelect" class="field-label">英文口音（自動偵測手機內建美／英／澳／印語音）</label>
+        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:5px;">
+          <label for="ttsVoiceSelect" class="field-label" style="margin-bottom:0;">英文口音（自動優先挑選高音質語音）</label>
+          <button id="testTtsVoiceBtn" type="button" class="btn btn-soft btn-sm" style="min-height:28px; padding:3px 10px; font-size:0.72rem;">🔊 試聽例句</button>
+        </div>
         <select id="ttsVoiceSelect" class="select"></select>
+        <div style="margin-top:6px; font-size:0.74rem; color:var(--text-muted); line-height:1.45;">
+          單字發音會優先播放字典真人音檔；若 iPhone 例句仍略生硬，可至「設定 → 輔助使用 → 朗讀內容 → 聲音 → 英文」下載增強版（Enhanced）語音。
+        </div>
       </div>
     </div>
   </div>

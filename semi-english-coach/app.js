@@ -468,14 +468,98 @@ async function callGemini({ systemInstruction, contents, jsonSchema = null }) {
   return jsonSchema ? JSON.parse(text) : text;
 }
 
-/* -------------------- Multi-Accent Speech Synthesis -------------------- */
+/* -------------------- Multi-Accent Speech Synthesis & Real-Human Word Audio -------------------- */
+
+const WORD_AUDIO_CACHE_KEY = 'semicoach_word_audio_cache_v1';
+const NOVELTY_VOICE_RE = /\b(albert|bad news|bahh|bells|boing|bubbles|cellos|good news|jester|junior|kathy|organ|ralph|superstar|trinoids|whisper|wobble|zarvox)\b/i;
+const ROBOTIC_VOICE_RE = /\b(eloquence|espeak|festival|eddy|flo|fred|grandma|grandpa|reed|rocko|sandy|shelley)\b/i;
+const GOOD_APPLE_VOICE_RE = /^(ava|allison|zoe|samantha|alex|nicky|aaron|evan|daniel|serena|martha|karen|lee|moira|tessa)\b/i;
 
 let availableVoices = [];
+let activeSpeakSeq = 0;
+let sharedWordAudio = null;
+const wordAudioInFlight = new Map();
+let wordAudioCache = loadWordAudioCache();
+
+function loadWordAudioCache() {
+  try {
+    const raw = localStorage.getItem(WORD_AUDIO_CACHE_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' ? parsed : {};
+  } catch (_) {
+    return {};
+  }
+}
+
+function saveWordAudioCache() {
+  try {
+    const keys = Object.keys(wordAudioCache);
+    if (keys.length > 250) {
+      keys.slice(0, keys.length - 250).forEach(k => delete wordAudioCache[k]);
+    }
+    localStorage.setItem(WORD_AUDIO_CACHE_KEY, JSON.stringify(wordAudioCache));
+  } catch (_) {}
+}
+
+function scoreVoice(v) {
+  const name = v.name || '';
+  const meta = `${name} ${v.voiceURI || ''}`;
+  let score = 0;
+
+  if (/\b(premium|neural|natural)\b|online \(natural\)/i.test(meta)) score += 140;
+  else if (/\b(enhanced|siri)\b/i.test(meta)) score += 110;
+  else if (/google us english|google uk english/i.test(meta)) score += 100;
+  else if (/google/i.test(meta)) score += 65;
+
+  if (/compact/i.test(meta)) score -= 35;
+  if (ROBOTIC_VOICE_RE.test(meta)) score -= 90;
+  if (NOVELTY_VOICE_RE.test(meta)) score -= 500;
+  if (GOOD_APPLE_VOICE_RE.test(name)) score += 45;
+
+  if (/^en[-_]US$/i.test(v.lang)) score += 30;
+  else if (/^en[-_]GB$/i.test(v.lang)) score += 22;
+  else if (/^en[-_]AU$/i.test(v.lang)) score += 18;
+  else if (/^en[-_](CA|IE|NZ)$/i.test(v.lang)) score += 14;
+  else score += 6;
+
+  if (v.default) score += 3;
+  return score;
+}
+
+function getVoiceQualityBadge(v) {
+  const meta = `${v.name || ''} ${v.voiceURI || ''}`;
+  if (/\b(premium|neural|natural)\b|online \(natural\)/i.test(meta)) return ' ✨高音質';
+  if (/\b(enhanced|siri)\b/i.test(meta)) return ' ✨增強版';
+  if (/google us english|google uk english/i.test(meta)) return ' ✨自然語音';
+  return '';
+}
+
+function refreshAvailableVoices() {
+  if (!('speechSynthesis' in window)) return [];
+  const all = window.speechSynthesis.getVoices() || [];
+  const enVoices = all.filter(v => /^en(-|_)/i.test(v.lang));
+  const cleanVoices = enVoices.filter(v => !NOVELTY_VOICE_RE.test(`${v.name || ''} ${v.voiceURI || ''}`));
+  availableVoices = (cleanVoices.length > 0 ? cleanVoices : enVoices)
+    .slice()
+    .sort((a, b) => scoreVoice(b) - scoreVoice(a));
+  return availableVoices;
+}
+
+function getPreferredEnglishVoice() {
+  if (!('speechSynthesis' in window)) return null;
+  if (availableVoices.length === 0) refreshAvailableVoices();
+  if (state.voiceURI) {
+    const exact = availableVoices.find(v => v.voiceURI === state.voiceURI)
+      || (window.speechSynthesis.getVoices() || []).find(v => v.voiceURI === state.voiceURI);
+    if (exact) return exact;
+  }
+  return availableVoices[0] || null;
+}
 
 function populateVoices() {
   if (!('speechSynthesis' in window)) return;
-  const all = window.speechSynthesis.getVoices() || [];
-  availableVoices = all.filter(v => /^en(-|_)/i.test(v.lang));
+  refreshAvailableVoices();
   const sel = document.getElementById('ttsVoiceSelect');
   if (!sel) return;
 
@@ -484,38 +568,58 @@ function populateVoices() {
     return;
   }
 
-  sel.innerHTML = '<option value="">自動選擇預設英文口音</option>' + availableVoices.map(v => {
+  const best = availableVoices[0];
+  const autoLabel = best
+    ? `自動選擇最佳英文語音（目前：${best.name}${getVoiceQualityBadge(best)}）`
+    : '自動選擇最佳英文語音';
+
+  sel.innerHTML = `<option value="">${escapeHtml(autoLabel)}</option>` + availableVoices.map(v => {
     let label = v.lang;
     if (/IN/i.test(v.lang)) label = '🇮🇳 印度工程口音 (' + v.lang + ')';
     else if (/GB/i.test(v.lang)) label = '🇬🇧 英國／歐洲口音 (' + v.lang + ')';
     else if (/AU/i.test(v.lang)) label = '🇦🇺 澳洲多益口音 (' + v.lang + ')';
     else if (/US/i.test(v.lang)) label = '🇺🇸 美式口音 (' + v.lang + ')';
-    return `<option value="${escapeHtml(v.voiceURI)}" ${state.voiceURI === v.voiceURI ? 'selected' : ''}>${escapeHtml(v.name)} — ${escapeHtml(label)}</option>`;
+    const badge = getVoiceQualityBadge(v);
+    return `<option value="${escapeHtml(v.voiceURI)}" ${state.voiceURI === v.voiceURI ? 'selected' : ''}>${escapeHtml(v.name)}${badge} — ${escapeHtml(label)}</option>`;
   }).join('');
 }
 
-let lastWordSpoken = '';
-let lastWordSpokenAt = 0;
+function stopWordAudioOnly() {
+  if (sharedWordAudio) {
+    try {
+      sharedWordAudio.onloadedmetadata = null;
+      sharedWordAudio.pause();
+      sharedWordAudio.currentTime = 0;
+    } catch (_) {}
+  }
+}
+
+function stopSpeaking() {
+  activeSpeakSeq++;
+  stopWordAudioOnly();
+  if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+}
 
 function speakEnglish(text, rateOverride = null) {
   if (!('speechSynthesis' in window) || !text) return;
-  window.speechSynthesis.cancel();
+  stopSpeaking();
   const utter = new SpeechSynthesisUtterance(text);
-  utter.lang = 'en-US';
-  utter.rate = rateOverride !== null ? rateOverride : parseFloat(state.speechRate || '1.0');
-  if (state.voiceURI && availableVoices.length > 0) {
-    const found = availableVoices.find(v => v.voiceURI === state.voiceURI);
-    if (found) {
-      utter.voice = found;
-      utter.lang = found.lang;
-    }
+  const voice = getPreferredEnglishVoice();
+  if (voice) {
+    utter.voice = voice;
+    utter.lang = voice.lang;
+  } else {
+    utter.lang = 'en-US';
   }
+  utter.rate = rateOverride !== null ? rateOverride : parseFloat(state.speechRate || '1.0');
+  utter.pitch = 1.0;
   window.speechSynthesis.speak(utter);
 }
 
 function cleanTermForSpeech(rawTerm) {
   return String(rawTerm || '')
     .replace(/\(=.*?\)/g, '')
+    .replace(/\(.*?\)/g, '')
     .replace(/\[.*?\]/g, '')
     .replace(/[↔/]/g, ', ')
     .replace(/\bvs\.\b/gi, 'versus')
@@ -523,6 +627,149 @@ function cleanTermForSpeech(rawTerm) {
     .replace(/\s+/g, ' ')
     .trim();
 }
+
+function extractLookupWord(rawTerm) {
+  const primary = String(rawTerm || '')
+    .split('↔')[0]
+    .replace(/\(.*?\)/g, '')
+    .replace(/\[.*?\]/g, '')
+    .replace(/[—….,!?;:]+$/g, '')
+    .trim();
+  if (!primary || /\s/.test(primary)) return '';
+  if (/^[A-Z]{2,}$/.test(primary)) return '';
+  if (!/^[a-zA-Z]{2,}(?:-[a-zA-Z]{2,})?$/.test(primary)) return '';
+  return primary.toLowerCase();
+}
+
+function normalizeAudioUrl(url) {
+  const s = String(url || '').trim();
+  if (!s) return '';
+  return s.startsWith('//') ? `https:${s}` : s;
+}
+
+function pickAccentAudioUrl(entry) {
+  if (!entry || typeof entry !== 'object') return '';
+  const voice = getPreferredEnglishVoice();
+  const lang = String(voice?.lang || 'en-US').toUpperCase();
+  if (lang.includes('GB')) return entry.uk || entry.us || entry.au || entry.any || '';
+  if (lang.includes('AU')) return entry.au || entry.uk || entry.us || entry.any || '';
+  return entry.us || entry.uk || entry.au || entry.any || '';
+}
+
+async function fetchWordAudioEntry(word, timeoutMs = 2200) {
+  if (!word) return null;
+  if (Object.prototype.hasOwnProperty.call(wordAudioCache, word)) {
+    return wordAudioCache[word];
+  }
+  if (wordAudioInFlight.has(word)) {
+    return wordAudioInFlight.get(word);
+  }
+
+  const req = (async () => {
+    const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
+    try {
+      const r = await fetch(
+        `https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(word)}`,
+        controller ? { signal: controller.signal } : undefined
+      );
+      if (!r.ok) {
+        if (r.status === 404) {
+          wordAudioCache[word] = null;
+          saveWordAudioCache();
+        }
+        return null;
+      }
+      const arr = await r.json();
+      const entry = { us: '', uk: '', au: '', any: '' };
+      (Array.isArray(arr) ? arr : []).forEach(item => {
+        (item?.phonetics || []).forEach(p => {
+          const url = normalizeAudioUrl(p?.audio);
+          if (!url) return;
+          if (!entry.any) entry.any = url;
+          if (/-us\.mp3/i.test(url) && !entry.us) entry.us = url;
+          else if (/-uk\.mp3/i.test(url) && !entry.uk) entry.uk = url;
+          else if (/-au\.mp3/i.test(url) && !entry.au) entry.au = url;
+        });
+      });
+      const result = entry.any ? entry : null;
+      wordAudioCache[word] = result;
+      saveWordAudioCache();
+      return result;
+    } catch (_) {
+      return null;
+    } finally {
+      if (timer) clearTimeout(timer);
+      wordAudioInFlight.delete(word);
+    }
+  })();
+
+  wordAudioInFlight.set(word, req);
+  return req;
+}
+
+function prefetchWordAudio(terms) {
+  if (!Array.isArray(terms) || !navigator.onLine) return;
+  const words = [];
+  for (const raw of terms) {
+    const w = extractLookupWord(raw);
+    if (w && !Object.prototype.hasOwnProperty.call(wordAudioCache, w) && !words.includes(w)) {
+      words.push(w);
+    }
+    if (words.length >= 8) break;
+  }
+  words.forEach((w, idx) => {
+    setTimeout(() => { fetchWordAudioEntry(w, 2500); }, idx * 140);
+  });
+}
+
+function getSharedWordAudio() {
+  if (!sharedWordAudio) {
+    sharedWordAudio = new Audio();
+    sharedWordAudio.preload = 'auto';
+    sharedWordAudio.setAttribute('playsinline', '');
+  }
+  return sharedWordAudio;
+}
+
+async function playRealAudioUrl(url, slowMode, seq) {
+  if (!url || seq !== activeSpeakSeq) return false;
+  try {
+    const audio = getSharedWordAudio();
+    const rate = slowMode ? 0.72 : 1.0;
+    const applyRate = () => {
+      try {
+        audio.defaultPlaybackRate = rate;
+        audio.playbackRate = rate;
+        if ('preservesPitch' in audio) audio.preservesPitch = true;
+        if ('webkitPreservesPitch' in audio) audio.webkitPreservesPitch = true;
+        if ('mozPreservesPitch' in audio) audio.mozPreservesPitch = true;
+      } catch (_) {}
+    };
+
+    audio.pause();
+    audio.onloadedmetadata = applyRate;
+    if (audio.src !== url) {
+      audio.src = url;
+    } else {
+      audio.currentTime = 0;
+    }
+    applyRate();
+
+    await audio.play();
+    if (seq !== activeSpeakSeq) {
+      audio.pause();
+      return false;
+    }
+    applyRate();
+    return true;
+  } catch (_) {
+    return false;
+  }
+}
+
+let lastWordSpoken = '';
+let lastWordSpokenAt = 0;
 
 function speakWord(rawTerm, forceSlow = false) {
   const spoken = cleanTermForSpeech(rawTerm);
@@ -533,14 +780,44 @@ function speakWord(rawTerm, forceSlow = false) {
   lastWordSpoken = slowMode ? '' : spoken;
   lastWordSpokenAt = now;
 
-  speakEnglish(spoken, slowMode ? 0.64 : 0.92);
+  const headword = extractLookupWord(rawTerm);
   if (slowMode) {
-    showToast(`🐢 慢速清晰發音：${spoken}`);
+    showToast(`🐢 慢速清晰發音：${headword || spoken}`);
   }
-}
 
-function stopSpeaking() {
-  if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+  const fallbackTts = () => speakEnglish(spoken, slowMode ? 0.68 : 0.92);
+  if (!headword) {
+    fallbackTts();
+    return;
+  }
+
+  stopSpeaking();
+  const seq = activeSpeakSeq;
+
+  // Fast synchronous path when already cached (zero-wait & 100% iOS Safari gesture-safe)
+  if (Object.prototype.hasOwnProperty.call(wordAudioCache, headword)) {
+    const cachedUrl = pickAccentAudioUrl(wordAudioCache[headword]);
+    if (cachedUrl) {
+      playRealAudioUrl(cachedUrl, slowMode, seq).then(ok => {
+        if (!ok && seq === activeSpeakSeq) fallbackTts();
+      });
+    } else {
+      fallbackTts();
+    }
+    return;
+  }
+
+  // First-time lookup: fetch real-human dictionary audio with short timeout, fallback seamlessly
+  fetchWordAudioEntry(headword, 1200).then(async entry => {
+    if (seq !== activeSpeakSeq) return;
+    const url = pickAccentAudioUrl(entry);
+    if (!url) {
+      fallbackTts();
+      return;
+    }
+    const ok = await playRealAudioUrl(url, slowMode, seq);
+    if (!ok && seq === activeSpeakSeq) fallbackTts();
+  });
 }
 
 async function backfillMissingPhonetics() {
@@ -841,6 +1118,7 @@ function renderReviewTab() {
 
   const catNames = { toeic: '🎯 多益 900+', semi: '設備製程', rca: '異常排查', concall: '會議攻防', ai: '✨ AI 新增' };
   const filtered = all.filter(c => vocabCat === 'all' || c.cat === vocabCat);
+  prefetchWordAudio(filtered.map(c => c.term));
 
   const listEl = document.getElementById('vocabCompactList');
   listEl.innerHTML = filtered.map(c => {
@@ -1210,6 +1488,8 @@ function renderReaderStep() {
       `).join('')}
     </div>
   `;
+
+  prefetchWordAudio((art.terms || []).map(t => t.term));
 
   stageEl.querySelectorAll('.harvest-word-btn').forEach(b => {
     b.onclick = () => speakWord(b.dataset.term);
@@ -1669,6 +1949,7 @@ function openFlipDeckPlayer(missionSlot = 'cards') {
   const masteredPool = all.filter(c => !!state.masteredIds[c.id]);
 
   player.deck = [...preferred, ...restUnmastered, ...masteredPool].slice(0, 10);
+  prefetchWordAudio(player.deck.map(c => c.term));
   openOverlayShell();
   renderFlipDeckStep();
 }
@@ -2161,6 +2442,16 @@ function bindEvents() {
     state.voiceURI = e.target.value;
     saveState();
   };
+  const testTtsBtn = document.getElementById('testTtsVoiceBtn');
+  if (testTtsBtn) {
+    testTtsBtn.onclick = () => {
+      const voice = getPreferredEnglishVoice();
+      speakEnglish('Due to a delayed shipment of spare parts, we had to reschedule the inspection until Friday.');
+      if (voice) {
+        showToast(`🔊 試聽：${voice.name} (${voice.lang})`);
+      }
+    };
+  }
 }
 
 function init() {
